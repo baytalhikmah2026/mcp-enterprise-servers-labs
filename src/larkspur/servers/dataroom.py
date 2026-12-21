@@ -6,13 +6,27 @@ Never print() here: standard output belongs to the protocol. Logs go to standard
 Run:  uv run larkspur-dataroom
 """
 import logging
+from pathlib import Path
 
 from mcp.server import MCPServer
+from mcp.server.mcpserver.resources import FileResource
 
 from larkspur import __version__
+from larkspur.security.paths import OutsideDataRoom, safe_path
 from larkspur.settings import Settings
 
 log = logging.getLogger(__name__)
+
+
+def document_id(room: Path, path: Path) -> str:
+    """company/section/document, the same shape as the resource address."""
+    return path.relative_to(room).with_suffix("").as_posix()
+
+
+def first_heading(path: Path) -> str:
+    """The document's first line without the leading '# ', used as its title."""
+    first = path.read_text(encoding="utf-8").splitlines()[0]
+    return first.removeprefix("# ").strip()
 
 
 def build_server(settings: Settings | None = None) -> MCPServer:
@@ -26,15 +40,31 @@ def build_server(settings: Settings | None = None) -> MCPServer:
         instructions="Orrinmoor Advisory's data room for Project Larkspur. Synthetic data only.",
     )
 
-    @mcp.resource("dataroom://shared/brief/deal-brief", mime_type="text/markdown", title="Deal brief")
-    def deal_brief() -> str:
-        """The Project Larkspur brief for analysts: the deal, the timeline, the contacts."""
-        return (room / "shared" / "brief" / "deal-brief.md").read_text(encoding="utf-8")
+    # Every Markdown document becomes a resource: dataroom://<company>/<section>/<document>
+    served: list[str] = []  # only the documents that passed the check: the allow-list
+    for found in sorted(room.rglob("*.md")):
+        doc = document_id(room, found)
+        try:
+            path = safe_path(room, found.relative_to(room))
+        except OutsideDataRoom as error:
+            log.warning("skipped %s: %s", doc, error)
+            continue
+        mcp.add_resource(
+            FileResource(
+                uri=f"dataroom://{doc}",
+                name=doc,
+                title=first_heading(path),
+                mime_type="text/markdown",
+                path=path,
+            )
+        )
+        served.append(doc)
+    log.info("data room ready: %d documents", len(served))
 
     @mcp.tool()
     def list_documents() -> list[str]:
         """List every document in the data room as company/section/document."""
-        documents = sorted(p.relative_to(room).with_suffix("").as_posix() for p in room.rglob("*.md"))
+        documents = sorted(served)
         log.info("list_documents: %d documents", len(documents))
         return documents
 
