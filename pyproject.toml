@@ -13,6 +13,7 @@ dependencies = [
 
 [project.scripts]
 larkspur-dataroom = "larkspur.servers.dataroom:main"
+larkspur-agent = "larkspur.client.agent:main"
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]

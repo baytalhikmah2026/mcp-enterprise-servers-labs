@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     # Lab 8: tools
     max_doc_chars: int = 6000
     notes_dir: Path = Path("var/notes")
+    # Lab 9: the agent
+    agent_max_steps: int = 6
 
 
 if __name__ == "__main__":
