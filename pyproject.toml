@@ -5,10 +5,14 @@ description = "Orrinmoor Advisory's MCP data room for Project Larkspur"
 readme = "README.md"
 requires-python = ">=3.14,<3.15"
 dependencies = [
+    "mcp[cli]==2.4.0",
     "ollama==0.6.5",
     "pydantic==2.14.4",
     "pydantic-settings==2.16.4",
 ]
+
+[project.scripts]
+larkspur-dataroom = "larkspur.servers.dataroom:main"
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]
