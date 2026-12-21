@@ -5,8 +5,12 @@ __pycache__/
 
 # Secrets and keys never go into Git
 .env
+*.env
 *.key
 *.pem
+
+# Files the data room writes while it runs
+var/
 
 # Editor and system files
 .DS_Store

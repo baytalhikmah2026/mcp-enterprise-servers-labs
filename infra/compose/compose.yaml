@@ -1,0 +1,19 @@
+# The data room's services. Run every command from the project folder:
+#   docker compose -f infra/compose/compose.yaml ...
+name: c5-larkspur
+
+networks:
+  # Services talk to each other here; nothing on this network can reach the internet.
+  c5-internal:
+    name: c5-internal
+    internal: true
+
+services:
+  # One-off check (profile "check"): proves the internal network has no way out.
+  airgap-check:
+    image: python:3.14-slim-trixie
+    profiles: [check]
+    networks: [c5-internal]
+    volumes:
+      - ../../scripts/airgap_check.py:/check/airgap_check.py:ro
+    command: ["python", "/check/airgap_check.py"]
