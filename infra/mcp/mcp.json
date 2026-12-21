@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "larkspur-dataroom": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "larkspur-dataroom"],
+      "protocolEra": "modern",
+      "connectionTimeout": 60000
+    }
+  }
+}
