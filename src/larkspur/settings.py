@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     ollama_host: str = "http://127.0.0.1:11434"
     chat_model: str = "llama3.2:3b"
     embed_model: str = "nomic-embed-text:v1.5"
+    # Lab 8: tools
+    max_doc_chars: int = 6000
+    notes_dir: Path = Path("var/notes")
 
 
 if __name__ == "__main__":

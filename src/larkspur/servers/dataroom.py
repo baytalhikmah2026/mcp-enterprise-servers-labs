@@ -6,10 +6,15 @@ Never print() here: standard output belongs to the protocol. Logs go to standard
 Run:  uv run larkspur-dataroom
 """
 import logging
+import re
 from pathlib import Path
+from typing import Annotated, Literal
 
 from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.mcpserver.resources import FileResource
+from mcp.types import ToolAnnotations
+from pydantic import Field
 
 from larkspur import __version__
 from larkspur.security.paths import OutsideDataRoom, safe_path
@@ -27,6 +32,14 @@ def first_heading(path: Path) -> str:
     """The document's first line without the leading '# ', used as its title."""
     first = path.read_text(encoding="utf-8").splitlines()[0]
     return first.removeprefix("# ").strip()
+
+
+# document_stats may only run these functions: an allow-list, never a shell command.
+REPORTS = {
+    "word_count": lambda text: f"{len(text.split())} words",
+    "list_sections": lambda text: "\n".join(re.findall(r"^#{1,3} (.+)$", text, re.MULTILINE)),
+}
+NOTE_NAME = r"^[a-z0-9][a-z0-9-]{0,40}$"
 
 
 def build_server(settings: Settings | None = None) -> MCPServer:
@@ -61,12 +74,60 @@ def build_server(settings: Settings | None = None) -> MCPServer:
         served.append(doc)
     log.info("data room ready: %d documents", len(served))
 
-    @mcp.tool()
+    def open_document(document: str) -> str:
+        """The text of one document, given as company/section/document."""
+        try:
+            path = safe_path(room, f"{document}.md")
+        except OutsideDataRoom as error:
+            log.warning("blocked: %s", error)
+            raise ToolError(str(error)) from None
+        if not path.is_file():
+            raise ToolError(f"no document called {document!r}; use list_documents to see them all")
+        return path.read_text(encoding="utf-8")
+
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
     def list_documents() -> list[str]:
         """List every document in the data room as company/section/document."""
         documents = sorted(served)
         log.info("list_documents: %d documents", len(documents))
         return documents
+
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    def read_document(document: str) -> str:
+        """Read the full text of one data-room document: its figures, tables and notes.
+
+        Use this to answer any question about what a document says.
+        `document` is company/section/document, as list_documents shows it.
+        """
+        text = open_document(document)
+        if len(text) > settings.max_doc_chars:
+            text = text[: settings.max_doc_chars] + f"\n[truncated: {settings.max_doc_chars} of {len(text)} characters]"
+        log.info("read_document: %s", document)
+        return text
+
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=False))
+    def write_note(
+        name: Annotated[str, Field(pattern=NOTE_NAME, description="lower-case letters, digits and dashes")],
+        text: Annotated[str, Field(max_length=4000)],
+    ) -> str:
+        """Save an analyst's note as a new file. Existing notes are never overwritten."""
+        notes = settings.notes_dir.resolve()
+        notes.mkdir(parents=True, exist_ok=True)
+        path = safe_path(notes, f"{name}.md")
+        if path.exists():
+            raise ToolError(f"a note called {name!r} already exists; choose another name")
+        path.write_text(text, encoding="utf-8")
+        log.info("write_note: %s (%d characters)", name, len(text))
+        return f"saved note {name!r}"
+
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    def document_stats(report: Literal["word_count", "list_sections"], document: str) -> str:
+        """Describe a document's shape, never its content: its length or its headings.
+
+        word_count counts words; list_sections lists the headings. To learn what a document says, use read_document.
+        """
+        log.info("document_stats: %s on %s", report, document)
+        return REPORTS[report](open_document(document))
 
     return mcp
 
