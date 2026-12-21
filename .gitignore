@@ -1,0 +1,14 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets and keys never go into Git
+.env
+*.key
+*.pem
+
+# Editor and system files
+.DS_Store
+.vscode/
+.idea/
