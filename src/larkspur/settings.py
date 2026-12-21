@@ -26,6 +26,10 @@ class Settings(BaseSettings):
 
     dataroom_dir: Path = Path("dataroom")
     notes_key: SecretStr = SecretStr("")
+    # Lab 4: the local AI model
+    ollama_host: str = "http://127.0.0.1:11434"
+    chat_model: str = "llama3.2:3b"
+    embed_model: str = "nomic-embed-text:v1.5"
 
 
 if __name__ == "__main__":

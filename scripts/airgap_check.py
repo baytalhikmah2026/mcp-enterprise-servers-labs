@@ -1,4 +1,5 @@
-"""Runs inside a container on the internal network: the internet must be out of reach.
+"""Runs inside a container on the internal network: the internet must be out of reach,
+and the data room's own services must still answer.
 
 Started by:  docker compose -f infra/compose/compose.yaml --profile check run --rm airgap-check
 """
@@ -15,5 +16,7 @@ def reachable(url: str) -> bool:
 
 
 internet = reachable("https://pypi.org")
+ollama = reachable("http://ollama:11434/api/tags")
 print(f"internet (https://pypi.org): {'REACHABLE' if internet else 'blocked'}")
-sys.exit(1 if internet else 0)
+print(f"ollama   (http://ollama:11434): {'reachable' if ollama else 'NOT REACHABLE'}")
+sys.exit(0 if not internet and ollama else 1)
