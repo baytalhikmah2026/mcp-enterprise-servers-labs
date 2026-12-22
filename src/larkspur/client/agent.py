@@ -5,6 +5,7 @@ hands the result back to the model, and repeats until the model answers or the s
 
 Run:  uv run larkspur-agent "Which plants does Halvenwick run?"
       uv run larkspur-agent --server <name from infra/mcp/mcp.json> "..."
+      uv run larkspur-agent --task note-taking "Save a note about ..."
       uv run larkspur-agent --prompt diligence_question --arg company=quillon --arg topic="cash"
 """
 import argparse
@@ -28,6 +29,7 @@ from larkspur.client.login import browser_auth
 from larkspur.client.patient import PatientTransport
 from larkspur.llm import get_llm
 from larkspur.middleware import RUN_ID
+from larkspur.security.guards import TASKS, fence, on_topic, suspicious
 from larkspur.security.tls import client_context
 from larkspur.settings import Settings
 
@@ -156,6 +158,8 @@ async def run_agent(
         if question:
             messages.append({"role": "user", "content": question})
 
+        wanted = "\n".join(m["content"] for m in messages if m["role"] == "user")  # what the person asked for
+        only_read = {t.name for t in listed if t.annotations and t.annotations.read_only_hint}
         refused: set[str] = set()  # calls that already failed once
         options = {"temperature": 0, "num_predict": settings.agent_max_tokens}
         for step in range(1, settings.agent_max_steps + 1):
@@ -176,11 +180,20 @@ async def run_agent(
                 if name not in allowed:
                     text = f"There is no tool called {name!r}. Available tools: {', '.join(sorted(allowed))}."
                     refused.add(asked)
+                elif name not in only_read and not await on_topic(
+                    llm, settings.chat_model, wanted, str(arguments.get("text", ""))
+                ):
+                    text = f"{name} was stopped: it doesn't fit the user's question. Answer the question."
+                    print(f"  step {step}: stopped: this has nothing to do with the question")
+                    refused.add(asked)
                 else:
                     text, ok = await call_tool(mcp, name, arguments, settings.tool_timeout_seconds, meta)
+                    for words in suspicious(text):
+                        print(f"  step {step}: careful, this text talks to an AI: {words!r}")
                     if not ok:
                         print(f"  step {step}: refused: {text}")
                         refused.add(asked)
+                    text = fence(text, origin=name)
                 messages.append({"role": "tool", "tool_name": name, "content": text})
 
         return f"Stopped: no final answer within {settings.agent_max_steps} step(s)."
@@ -192,7 +205,9 @@ def main() -> None:
     parser.add_argument("--server", default="larkspur-dataroom", help="a server name from infra/mcp/mcp.json")
     parser.add_argument("--prompt", help="one of the server's prompts, instead of a question")
     parser.add_argument("--arg", action="append", default=[], metavar="NAME=VALUE", help="a value for the prompt")
-    parser.add_argument("--tools", help="tool names separated by commas, or all (default: LARKSPUR_AGENT_TOOLS)")
+    tools = parser.add_mutually_exclusive_group()
+    tools.add_argument("--task", choices=TASKS, help="what the agent is here for; decides which tools it gets")
+    tools.add_argument("--tools", help="tool names separated by commas, or all (default: LARKSPUR_AGENT_TOOLS)")
     parser.add_argument("--login", action="store_true", help="sign in as yourself, in the browser")
     args = parser.parse_args()
     if not args.question and not args.prompt:
@@ -201,5 +216,7 @@ def main() -> None:
     settings = Settings(login=args.login)
     if args.tools:
         settings.agent_tools = args.tools
+    if args.task:
+        settings.agent_tools = ",".join(sorted(TASKS[args.task]))
     answer = anyio.run(run_agent, args.question, settings, load_server(args.server), args.prompt, prompt_arguments)
     print(f"\n{answer}")

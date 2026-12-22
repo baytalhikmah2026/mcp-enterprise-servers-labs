@@ -56,7 +56,7 @@ def list_documents(web: TestClient, **headers: str):
 def test_a_normal_call_gets_an_answer(web):
     answer = list_documents(web)
     assert answer.status_code == 200
-    assert len(answer.json()["result"]["structuredContent"]["result"]) == 6
+    assert len(answer.json()["result"]["structuredContent"]["result"]) == 7
 
 
 def test_another_host_name_is_turned_away(web):

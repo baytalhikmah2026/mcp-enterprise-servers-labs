@@ -28,7 +28,7 @@ async def test_a_deleted_document_leaves_the_search(settings):
     async with Client(build_server(live)) as client:
         (live.dataroom_dir / "halvenwick/plants/maintenance-log.md").unlink()
         with anyio.fail_after(5):
-            while len((await client.call_tool("list_documents", {})).structured_content["result"]) == 6:
+            while len((await client.call_tool("list_documents", {})).structured_content["result"]) == 7:
                 await anyio.sleep(0.05)
         hits = (await client.call_tool("search_documents", {"query": "recall"})).structured_content
     assert hits["total"] == 1
