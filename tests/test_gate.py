@@ -7,7 +7,7 @@ from test_http import call_tool
 from larkspur.security.context import Pace
 from larkspur.servers.http import create_app
 
-OUR_COMPUTER = {"X-SSL-Client-Verify": "SUCCESS", "X-SSL-Client-DN": "CN=agent"}
+OUR_COMPUTER = {"X-SSL-Client-Verify": "SUCCESS", "X-SSL-Client-DN": "CN=agent", "X-Real-IP": "192.0.2.44"}
 
 
 @pytest.fixture

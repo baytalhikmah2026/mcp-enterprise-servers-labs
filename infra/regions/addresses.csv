@@ -1,0 +1,10 @@
+# Where an address is. The first five lines are ranges for books and examples; nobody on the internet has them.
+range,country,region
+192.0.2.0/24,DE,eu
+198.51.100.0/24,US,us
+203.0.113.0/24,SG,other
+2001:db8:e0::/48,FR,eu
+2001:db8:a0::/48,US,us
+# This computer, as our containers see it: Docker's own private networks
+172.16.0.0/12,this-lab,eu
+192.168.0.0/16,this-lab,eu

@@ -18,6 +18,7 @@ from larkspur.security.context import CURRENT, CallerContext, Pace, look
 from larkspur.security.labels import SEES, Labels, may_see
 from larkspur.security.policy import DECISION, Decision, Policy
 from larkspur.security.redact import redact
+from larkspur.security.regions import AddressBook
 from larkspur.settings import Settings, comma_list
 
 log = logging.getLogger(__name__)
@@ -33,7 +34,8 @@ def refusal(ctx: ServerRequestContext, reason: str) -> CallToolResult:
 
 def about(who: CallerContext) -> dict[str, Any]:
     """The caller, as the logbook remembers them."""
-    return who.model_dump(mode="json", include={"user", "client_id", "certificate", "side", "roles", "purpose"})
+    facts = {"user", "client_id", "certificate", "country", "region", "side", "roles", "purpose"}  # not the address
+    return who.model_dump(mode="json", include=facts)
 
 
 def short(value: Any) -> Any:
@@ -48,6 +50,7 @@ class Gate(MethodMiddleware):
         self.settings, self.server = settings, server
         self.still_there = still_there  # what was withdrawn isn't mentioned any more
         self.pace = Pace()
+        self.regions = AddressBook(settings.regions_file)
         self.labels = Labels(settings.policies_dir)
         self.policy = Policy(settings)
         self.book, self.local_book = (Logbook(settings.audit_dir, name) for name in (server, f"{server}-local"))
@@ -55,7 +58,7 @@ class Gate(MethodMiddleware):
     async def __call__(self, ctx: ServerRequestContext, call_next: CallNext) -> HandlerResult:
         if ctx.request_id is None or ctx.method == "server/discover":  # a notice, or "which protocol do you speak?"
             return await call_next(ctx)
-        who = look(ctx, self.settings, self.pace.count(caller_id(), new=ctx.method in DATA))
+        who = look(ctx, self.settings, self.pace.count(caller_id(), new=ctx.method in DATA), self.regions)
         decision, reason = await self.may_they(ctx, who)
         if reason or ctx.method in DATA:
             try:

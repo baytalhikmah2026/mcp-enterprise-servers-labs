@@ -137,6 +137,8 @@ class Settings(BaseSettings):
     audit_dir: Path = Path("var/audit")
     # Lab 47: the register of uses, and the seals of the logbooks
     compliance_dir: Path = Path("compliance")
+    # Lab 49: which addresses belong to which country
+    regions_file: Path = Path("infra/regions/addresses.csv")
 
 
 if __name__ == "__main__":

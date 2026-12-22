@@ -9,6 +9,7 @@ from mcp.server import ServerRequestContext
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from larkspur.security.auth import caller
+from larkspur.security.regions import INSIDE, AddressBook, Region
 from larkspur.settings import Settings, comma_list
 
 
@@ -20,6 +21,8 @@ class CallerContext(BaseModel):
     user: str = Field(description="the person, or the AI's own account; 'local' on stdio")
     client_id: str = Field(description="the program they use")
     certificate: str | None = Field(description="the computer's certificate, as the WAF checked it")
+    country: str = Field(description="where the address belongs to, as far as we know")
+    region: str = Field(description="eu, us, other or unknown; 'inside' if the call didn't come through the front door")
     side: str = Field(description="quillon, halvenwick or advisor; empty if nobody has said")
     roles: tuple[str, ...] = Field(description="the jobs they have here")
     purpose: str = Field(description="what they say they need it for")
@@ -61,15 +64,25 @@ def certificate_name(ctx: ServerRequestContext, settings: Settings) -> str | Non
     return names[0] if len(names) == 1 else None  # two names on one certificate? Then we believe neither
 
 
-def look(ctx: ServerRequestContext, settings: Settings, calls: int) -> CallerContext:
+def region_of(ctx: ServerRequestContext, settings: Settings, book: AddressBook) -> Region:
+    """Where the caller is. The WAF overwrites X-Real-IP with the address that it sees, so nobody can choose it."""
+    if not settings.behind_waf or ctx.request is None:
+        return INSIDE
+    return book.look_up(ctx.request.headers.get("x-real-ip", ""))
+
+
+def look(ctx: ServerRequestContext, settings: Settings, calls: int, book: AddressBook) -> CallerContext:
     """Collect what we know about this request. Nothing in here comes from the arguments of the call."""
     token = caller()
     claims = (token.claims or {}) if token else {}
     said = ((ctx.params or {}).get("_meta") or {}).get(PURPOSE, "")
+    where = region_of(ctx, settings, book)
     return CallerContext(
         user=claims.get("preferred_username", "") if token else "local",
         client_id=token.client_id if token else "local",
         certificate=certificate_name(ctx, settings),
+        country=where.country,
+        region=where.region,
         side=claims.get("side", "") if token else settings.side,
         roles=tuple(claims.get("roles", []) if token else comma_list(settings.roles)),
         purpose=str(said) or ("" if token else settings.purpose),

@@ -50,7 +50,7 @@
     "dataroom://halvenwick/contracts/": {
       "side": "halvenwick", "sensitivity": "clean-team", "purposes": ["valuation", "recall-check"]
     },
-    "dataroom://halvenwick/letters/": { "side": "halvenwick", "sensitivity": "personal" },
+    "dataroom://halvenwick/letters/": { "side": "halvenwick", "sensitivity": "personal", "region": "eu" },
     "s3://deal-files/shared/": { "side": "shared", "sensitivity": "open" },
     "s3://deal-files/quillon/": { "side": "quillon", "sensitivity": "internal" },
     "s3://deal-files/quillon/contracts/": {

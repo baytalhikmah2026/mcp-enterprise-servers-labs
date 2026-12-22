@@ -16,6 +16,11 @@ def judge(question: dict, folder: Path = Path("policies")) -> dict:
     tools = {tool for tool, group in table["tools"].items() if roles & set(table["groups"][group])}
     cleared = not who["purpose"] or who["purpose"] in who["cleared_for"]
 
+    located = who["region"] in ("eu", "us", "other", "inside")
+
+    def region_fits(label: dict) -> bool:
+        return "region" not in label or who["region"] in (label["region"], "inside")
+
     def may_open(label: dict) -> bool:
         if label["sensitivity"] == "open" or label["side"] == who["side"]:
             return True
@@ -25,7 +30,9 @@ def judge(question: dict, folder: Path = Path("policies")) -> dict:
     recall = who["purpose"] == "recall-check"
     people = "show" if who["side"] in ("quillon", "halvenwick") or (recall and "advisor-lead" in roles) else (
         "mask" if recall and "clean-team" in roles else "hide")
-    readable = {place for place, label in table["labels"].items() if roles and cleared and may_open(label)}
+    readable = {place for place, label in table["labels"].items() if roles and cleared and region_fits(label) and may_open(label)}
+    if not located:
+        reasons.append("we can't tell where you are calling from")
     if not roles:
         reasons.append("nobody has given you a role here")
     elif question["tool"] and question["tool"] not in tools:
@@ -35,6 +42,8 @@ def judge(question: dict, folder: Path = Path("policies")) -> dict:
     for place in question["places"] if roles and cleared else []:
         if place not in table["labels"]:
             reasons.append("this address isn't on our map")
+        elif not region_fits(label := table["labels"][place]):
+            reasons.append(f"this has to stay in the region {label['region']}, and you are calling from {who['region']}")
         elif place not in readable and who["side"] != "advisor":
             reasons.append("this belongs to the other side of the deal")
         elif place not in readable:

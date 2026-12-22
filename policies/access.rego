@@ -8,6 +8,7 @@ default allow := false
 
 allow if {
 	data.paused == "" # somebody can stop everything: scripts/policy.sh pause "why"
+	region_known
 	count(roles) > 0
 	purpose_fits
 	tool_fits
@@ -42,7 +43,16 @@ readable contains place if {
 	purpose_fits
 	some place, label in data.labels
 	may_open(label)
+	region_fits(label)
 }
+
+# Where the caller is. "inside" means: the front door has already checked it.
+region_known if input.subject.region in {"eu", "us", "other", "inside"}
+
+# Most things may travel. A label with a region stays there.
+region_fits(label) if not label.region
+
+region_fits(label) if input.subject.region in {label.region, "inside"}
 
 may_open(label) if label.sensitivity == "open"
 
@@ -73,6 +83,8 @@ people := "show" if {
 # Why not? For people. The decision above never looks at these sentences.
 reasons contains sprintf("the assistant is stopped: %s", [data.paused]) if data.paused != ""
 
+reasons contains "we can't tell where you are calling from" if not region_known
+
 reasons contains "nobody has given you a role here" if count(roles) == 0
 
 reasons contains "your role doesn't include this tool" if {
@@ -91,12 +103,19 @@ reasons contains why_closed(place) if {
 
 why_closed(place) := "this address isn't on our map" if not data.labels[place]
 
+why_closed(place) := reason if {
+	label := data.labels[place]
+	not region_fits(label)
+	reason := sprintf("this has to stay in the region %s, and you are calling from %s", [label.region, input.subject.region])
+}
+
 why_closed(place) := "this belongs to the other side of the deal" if {
-	data.labels[place]
+	region_fits(data.labels[place])
 	input.subject.side != "advisor"
 }
 
 why_closed(place) := sprintf("this is for the clean team; it needs a purpose, one of: %s", [wanted]) if {
+	region_fits(data.labels[place])
 	input.subject.side == "advisor"
 	wanted := concat(", ", data.labels[place].purposes)
 }

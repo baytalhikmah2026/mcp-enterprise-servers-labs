@@ -181,6 +181,20 @@ def test_a_foreign_host_name(good_token):
 # --- too much of everything (Lab 26); last, because it empties the bucket ---
 
 
+def test_nobody_chooses_where_they_are(good_token):
+    """The WAF writes the address itself. What a caller says about it doesn't arrive."""
+    with door() as client:
+        answer = knock(client, good_token, "who_am_i", {"X-Real-IP": "198.51.100.7", "X-Forwarded-For": "198.51.100.7"})
+    assert answer.json()["result"]["structuredContent"]["country"] == "this-lab"
+
+
+def test_a_good_token_on_another_computer(good_token):
+    """The certificate is ours, so the WAF lets it in. The gate knows that this computer has no business here."""
+    with door("dataroom") as client:
+        answer = knock(client, good_token)
+    assert "doesn't belong on this computer" in answer.text
+
+
 def test_a_flood_of_requests(good_token):
     with door() as client:
         answers = [knock(client, good_token).status_code for _ in range(60)]

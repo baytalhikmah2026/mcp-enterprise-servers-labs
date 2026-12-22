@@ -20,7 +20,7 @@ test_no_question_no_yes if not access.allow with input as {}
 test_a_missing_fact_is_a_no if {
 	some case in data.cases
 	case.note == "a recall check opens the contract"
-	every fact in ["roles", "side", "purpose"] {
+	every fact in ["roles", "side", "purpose", "region"] {
 		not access.allow with input as json.remove(case.input, [concat("/", ["subject", fact])])
 	}
 }
