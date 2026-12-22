@@ -1,0 +1,33 @@
+"""The shapes the data room accepts and returns. A value that does not fit its shape never gets through."""
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, Field
+
+DOCUMENT_PATTERN = r"^(quillon|halvenwick|shared)/[a-z0-9-]+/[a-z0-9-]+$"
+DocumentName = Annotated[
+    str,
+    Field(
+        pattern=DOCUMENT_PATTERN,
+        description="company/section/document, as list_documents shows it",
+    ),
+]
+Company = Annotated[Literal["quillon", "halvenwick"], Field(description="which company to look up")]
+
+
+class Figure(BaseModel):
+    """One line of a company's figures, with the change worked out."""
+
+    item: str = Field(description="what is measured, for example Revenue")
+    q3: float = Field(description="value in Q3")
+    q2: float = Field(description="value in Q2")
+    change_from_q2_percent: float = Field(description="change from Q2 to Q3 in percent; negative means it fell")
+
+
+class KeyFigures(BaseModel):
+    """A company's Q3 headline figures."""
+
+    company: Company
+    currency: Literal["EUR", "USD"]
+    unit: Literal["million"] = "million"
+    source: DocumentName
+    figures: list[Figure] = Field(min_length=1)

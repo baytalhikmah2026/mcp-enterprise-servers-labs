@@ -17,8 +17,10 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from larkspur import __version__
+from larkspur.schemas import Company, DocumentName, KeyFigures
 from larkspur.security.paths import OutsideDataRoom, safe_path
 from larkspur.servers.catalogue import register_catalogue
+from larkspur.servers.figures import read_figures
 from larkspur.servers.prompts import register_prompts
 from larkspur.settings import Settings
 
@@ -95,11 +97,10 @@ def build_server(settings: Settings | None = None) -> MCPServer:
         return documents
 
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
-    def read_document(document: str) -> str:
+    def read_document(document: DocumentName) -> str:
         """Read the full text of one data-room document: its figures, tables and notes.
 
         Use this to answer any question about what a document says.
-        `document` is company/section/document, as list_documents shows it.
         """
         text = open_document(document)
         if len(text) > settings.max_doc_chars:
@@ -123,13 +124,28 @@ def build_server(settings: Settings | None = None) -> MCPServer:
         return f"saved note {name!r}"
 
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
-    def document_stats(report: Literal["word_count", "list_sections"], document: str) -> str:
+    def document_stats(report: Literal["word_count", "list_sections"], document: DocumentName) -> str:
         """Describe a document's shape, never its content: its length or its headings.
 
         word_count counts words; list_sections lists the headings. To learn what a document says, use read_document.
         """
         log.info("document_stats: %s on %s", report, document)
         return REPORTS[report](open_document(document))
+
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    def key_figures(company: Company) -> KeyFigures:
+        """One company's Q3 money figures (revenue, research spending, profit, cash) with the change since Q2.
+
+        Use this to compare the companies or to say how a figure changed. The percentages are already worked out.
+        """
+        source = f"{company}/finance/q3-summary"
+        try:
+            result = read_figures(company, source, open_document(source))
+        except ValueError as error:
+            log.warning("key_figures: %s: %s", source, error)
+            raise ToolError(f"the figures in {source} are not usable; ask the document's owner to check them") from None
+        log.info("key_figures: %s, %d figures", company, len(result.figures))
+        return result
 
     register_prompts(mcp, served)
     register_catalogue(mcp, served, open_document)
