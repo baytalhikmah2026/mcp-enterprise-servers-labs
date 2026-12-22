@@ -1,0 +1,141 @@
+"""larkspur-finance: the MCP server in front of the finance database. It can look things up, and nothing else.
+
+Run:  uv run larkspur-finance
+"""
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import date
+from typing import Annotated, Literal
+
+import psycopg
+from mcp.server import MCPServer
+from mcp.server.auth.provider import TokenVerifier
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import ToolAnnotations
+from pydantic import BaseModel, Field
+
+from larkspur import __version__
+from larkspur.logs import setup_logging
+from larkspur.middleware import record_requests
+from larkspur.schemas import Company
+from larkspur.settings import Settings
+from larkspur.stores.finance import FinanceStore
+
+log = logging.getLogger(__name__)
+READ_ONLY = ToolAnnotations(read_only_hint=True, open_world_hint=False)
+Item = Annotated[
+    Literal["revenue", "research spending", "operating profit", "cash"], Field(description="which figure to look up")
+]
+Batch = Annotated[str, Field(pattern=r"^HV-\d{4}$", description="a batch number, for example HV-0398")]
+
+
+class Quarter(BaseModel):
+    """One figure in one quarter, in millions."""
+
+    period: str
+    amount: float
+    currency: str
+
+
+class Delivery(BaseModel):
+    """Pumps that went to one customer."""
+
+    batch: str
+    customer: str
+    country: str
+    pumps: int
+    delivered_on: date
+
+
+class BatchReport(BaseModel):
+    """A batch of parts, and where the pumps built with it are now."""
+
+    batch: str
+    part: str
+    supplier: str
+    plant: str
+    status: str
+    deliveries: list[Delivery]
+    pumps_delivered: int = Field(description="all deliveries added up")
+
+
+@asynccontextmanager
+async def database() -> AsyncIterator[None]:
+    """Turns the database's troubles into one plain sentence. The details belong in the log, not in the answer."""
+    try:
+        yield
+    except psycopg.Error as error:
+        log.error("database: %s: %s", type(error).__name__, error)
+        raise ToolError("the finance database can't answer right now; try again in a moment") from None
+
+
+def build_server(
+    settings: Settings | None = None, verifier: TokenVerifier | None = None, store: FinanceStore | None = None
+) -> MCPServer:
+    """Create the server. Tests bring their own store and need no database."""
+    settings = settings or Settings()
+    store = store or FinanceStore(settings)
+
+    @asynccontextmanager
+    async def lifespan(server: MCPServer):
+        async with store:  # opens the connections, and closes them at the end
+            yield
+
+    mcp = MCPServer(
+        "larkspur-finance",
+        version=__version__,
+        instructions="Figures and pump deliveries of Project Larkspur, from the finance database. Synthetic data only.",
+        lifespan=lifespan,
+        middleware=[record_requests],
+        log_level=None,
+    )
+
+    @mcp.resource("finance://schema", name="schema", title="Tables of the finance database", mime_type="text/plain")
+    async def schema() -> str:
+        """Which tables and columns there are, and what they mean."""
+        lines, table = [], ""
+        async with database():
+            for row in await store.tables():
+                if row["table_name"] != table:
+                    table = row["table_name"]
+                    lines.append(f"\n{table}: {row['about_table'] or ''}")
+                about = f"  ({row['about_column']})" if row["about_column"] else ""
+                lines.append(f"  {row['column_name']} {row['data_type']}{about}")
+        return "\n".join(lines).strip()
+
+    @mcp.tool(annotations=READ_ONLY)
+    async def quarterly_figures(company: Company, item: Item) -> list[Quarter]:
+        """How one figure of a company developed over the last four quarters, oldest first."""
+        async with database():
+            found = await store.figures(company, item)
+        log.info("quarterly_figures: %s, %s: %d rows", company, item, len(found))
+        return [Quarter(**row) for row in found]
+
+    @mcp.tool(annotations=READ_ONLY)
+    async def batch_report(batch: Batch) -> BatchReport:
+        """One batch of pump parts: its supplier, its status, and every customer who received pumps built with it."""
+        async with database():
+            found = await store.batch(batch)
+        if found is None:
+            raise ToolError(f"there is no batch {batch}")
+        log.info("batch_report: %s: %d deliveries", batch, len(found["deliveries"]))
+        return BatchReport(**found, pumps_delivered=sum(row["pumps"] for row in found["deliveries"]))
+
+    @mcp.tool(annotations=READ_ONLY)
+    async def customer_deliveries(
+        customer: Annotated[str, Field(min_length=3, max_length=60, description="a customer's name, or a part of it")],
+    ) -> list[Delivery]:
+        """Every delivery of pumps to one customer, oldest first."""
+        async with database():
+            found = await store.customer(customer)
+        log.info("customer_deliveries: %d rows", len(found))
+        return [Delivery(**row) for row in found]
+
+    return mcp
+
+
+def main() -> None:
+    settings = Settings()
+    setup_logging(settings.log_level)
+    build_server(settings).run()  # stdio

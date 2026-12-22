@@ -24,6 +24,9 @@ volumes:
     name: c5-packages
   c5-waf-certs:
     name: c5-waf-certs
+  # The finance database's files (Lab 31).
+  c5-postgres-data:
+    name: c5-postgres-data
 
 # What our own Python services have in common.
 x-larkspur: &larkspur
@@ -194,6 +197,26 @@ services:
         condition: service_healthy
     healthcheck:
       interval: 5s # the image brings the check itself
+    restart: unless-stopped
+
+  # The finance database (profile "data"). The scripts in infra/postgres run once, while the volume is empty.
+  postgres:
+    image: postgres:19.0
+    container_name: c5-postgres
+    profiles: [data]
+    networks: [c5-edge, c5-internal]
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_DB: larkspur
+    env_file: ${HOME}/.config/larkspur/postgres.env # the passwords
+    volumes:
+      - c5-postgres-data:/var/lib/postgresql
+      - ../postgres:/docker-entrypoint-initdb.d:ro
+    mem_limit: 256m
+    healthcheck:
+      test: [CMD, pg_isready, -h, localhost, -U, postgres, -d, larkspur]
+      interval: 5s
     restart: unless-stopped
 
   # One-off check (profile "check"): proves the internal network has no way out.

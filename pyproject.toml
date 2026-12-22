@@ -10,6 +10,8 @@ dependencies = [
     "mcp[cli]==2.4.0",
     "ollama==0.6.5",
     "prometheus-client==0.27.0",
+    "psycopg-pool==3.3.4",
+    "psycopg[binary]==3.3.10",
     "pydantic==2.14.4",
     "pydantic-settings==2.16.4",
     "pyjwt[crypto]==2.15.1",
@@ -21,6 +23,7 @@ dependencies = [
 [project.scripts]
 larkspur-dataroom = "larkspur.servers.dataroom:main"
 larkspur-dataroom-http = "larkspur.servers.http:main"
+larkspur-finance = "larkspur.servers.finance:main"
 larkspur-partner-api = "larkspur.mock.partner_api:main"
 larkspur-agent = "larkspur.client.agent:main"
 
@@ -42,8 +45,11 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["redteam: tries to break into the running data room (scripts/redteam.sh)"]
-addopts = "-m 'not redteam'"
+markers = [
+    "redteam: tries to break into the running data room (scripts/redteam.sh)",
+    "services: needs the real services (uv run pytest -m services)",
+]
+addopts = "-m 'not redteam and not services'"
 
 [tool.coverage.report]
 fail_under = 80

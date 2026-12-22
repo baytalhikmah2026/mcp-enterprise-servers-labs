@@ -11,6 +11,13 @@
       "type": "streamable-http",
       "url": "https://localhost:8101/mcp",
       "protocolEra": "modern"
+    },
+    "larkspur-finance": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "larkspur-finance"],
+      "protocolEra": "modern",
+      "connectionTimeout": 60000
     }
   }
 }

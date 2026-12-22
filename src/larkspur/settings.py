@@ -84,6 +84,9 @@ class Settings(BaseSettings):
     # Lab 29: where the server itself reaches Keycloak and the partner, if not at the addresses above
     keycloak_address: str = ""
     partner_address: str = ""
+    # Lab 31: the finance database
+    postgres_url: str = "postgresql://finance_app@localhost:5432/larkspur"
+    finance_password: SecretStr = SecretStr("")
 
 
 if __name__ == "__main__":
