@@ -45,6 +45,7 @@ larkspur-ip-library = "larkspur.servers.ip_library:main"
 larkspur-finance = "larkspur.servers.finance:main"
 larkspur-partner-api = "larkspur.mock.partner_api:main"
 larkspur-governance = "larkspur.governance:main"
+larkspur-report = "larkspur.report:main"
 larkspur-agent = "larkspur.client.agent:main"
 
 [build-system]

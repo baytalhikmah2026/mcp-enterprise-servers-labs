@@ -35,7 +35,8 @@ def settings(tmp_path: Path) -> Settings:
     """Settings that point at a throw-away copy, never at your real data room, notes or .env file."""
     shutil.copytree("dataroom", tmp_path / "dataroom")
     (tmp_path / "compliance").mkdir()
-    shutil.copy("compliance/ai-uses.toml", tmp_path / "compliance")
+    for table in ("ai-uses.toml", "controls.toml"):
+        shutil.copy(f"compliance/{table}", tmp_path / "compliance")
     return Settings(
         _env_file=None,
         dataroom_dir=tmp_path / "dataroom",

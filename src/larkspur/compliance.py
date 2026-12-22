@@ -37,10 +37,12 @@ class Facts(BaseModel):
     books: list[Book] = []
     decisions: int = 0
     refused: int = 0
+    nameless: int = 0  # requests without a caller's name
     reasons: Counter[str] = Counter()
     tools: Counter[str] = Counter()
     people: Counter[str] = Counter()  # how answers about people went out: show, mask or hide
     last_refusals: list[Refusal] = []
+    first: str = ""  # when the oldest decision was made
 
     @property
     def complete(self) -> bool:
@@ -109,6 +111,8 @@ def count(facts: Facts, line: dict) -> None:
     if line["event"] != "decision":
         return
     facts.decisions += 1
+    facts.nameless += not line["user"]
+    facts.first = min(facts.first or line["ts"], line["ts"])
     facts.tools[line["tool"] or line["method"]] += 1
     if line["allow"]:
         facts.people[line.get("people", "")] += 1

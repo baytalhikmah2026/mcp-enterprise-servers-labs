@@ -1,0 +1,48 @@
+# The bridge between the law and our code. People write it, and a lawyer reads it.
+# evidence: the function in src/larkspur/report.py that looks for facts. It counts; it never judges the law.
+# Read on 23 December 2026: DORA (EU) 2022/2554 with its technical standards (RTS), AI Act (EU) 2024/1689
+# as amended by (EU) 2026/1744, GDPR (EU) 2016/679
+
+[[controls]]
+question = "Do we know who asked for what?"
+evidence = "who_called"
+dora = "Art. 9(4)(d)"
+gdpr = "Art. 32"
+
+[[controls]]
+question = "Does everybody get only what the job needs?"
+evidence = "least_privilege"
+dora = "Art. 9(4)(c)"
+gdpr = "Art. 5(1)(f) and 25"
+
+[[controls]]
+question = "Would we notice if somebody changed the records?"
+evidence = "sealed_records"
+dora = "RTS (EU) 2024/1774, Art. 12"
+ai-act = "Art. 12 and 26(6)"
+gdpr = "Art. 5(2)"
+
+[[controls]]
+question = "Do people see less personal data than there is?"
+evidence = "covered_people"
+gdpr = "Art. 5(1)(c) and 25"
+
+[[controls]]
+question = "Do we know what we use AI for, and is nothing forbidden switched on?"
+evidence = "known_uses"
+ai-act = "Art. 5 and Annex III"
+
+[[controls]]
+question = "Can a person step in and stop it?"
+evidence = "stop_button"
+ai-act = "Art. 14 and 26(2)"
+
+[[controls]]
+question = "Can we forget a person, and show it?"
+evidence = "erasures"
+gdpr = "Art. 17"
+
+[[controls]]
+question = "Do letters from Europe stay in Europe?"
+evidence = "fences"
+gdpr = "Chapter V (Art. 44)"

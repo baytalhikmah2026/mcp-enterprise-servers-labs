@@ -23,11 +23,13 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from larkspur import __version__
+from larkspur.compliance import look_at_the_books
 from larkspur.errors import unknown_document
 from larkspur.jobs import JobRegistry, JobStatus, index_documents
 from larkspur.logs import setup_logging
 from larkspur.middleware import record_requests
 from larkspur.paging import one_page, split_parts
+from larkspur.report import BooksNotInOrder, Framework, Report, write_report
 from larkspur.schemas import DOCUMENT_PATTERN, Company, DocumentName, DocumentStats, KeyFigures, SearchPage
 from larkspur.security.auth import caller, caller_id, need_scope, token_rules
 from larkspur.security.context import CURRENT, CallerContext
@@ -139,6 +141,20 @@ def build_server(settings: Settings | None = None, verifier: TokenVerifier | Non
     def health() -> str:
         """How the data room server is doing."""
         return f"ok: {len(served)} documents, {jobs.working()} jobs working"
+
+    @mcp.resource("compliance://audit-log", name="audit-log", title="State of the logbooks", mime_type="application/json")
+    def audit_log() -> dict:
+        """How many decisions the logbooks hold, and whether they fit together. Numbers only: the lines stay inside."""
+        facts = look_at_the_books(settings)
+        return facts.model_dump(mode="json", include={"books", "decisions", "refused", "first"})
+
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    def compliance_report(framework: Framework) -> Report:
+        """What we can prove for one law, counted by code. Quote statuses and numbers as they are; never add your own."""
+        try:
+            return write_report(framework, settings)
+        except BooksNotInOrder as error:
+            raise ToolError(f"there is no report until somebody has looked at the logbooks: {error}") from None
 
     async def on_change(path: Path) -> None:
         """Tell everyone who subscribed. The message says what changed; the client reads it again."""

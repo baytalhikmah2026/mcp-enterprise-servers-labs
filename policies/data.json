@@ -1,6 +1,7 @@
 {
   "groups": {
     "everyone": ["advisor-lead", "clean-team", "quillon-staff", "halvenwick-staff"],
+    "leads": ["advisor-lead"],
     "advisors": ["advisor-lead", "clean-team"],
     "plant people": ["advisor-lead", "clean-team", "halvenwick-staff"]
   },
@@ -18,6 +19,7 @@
     "start_indexing": "advisors",
     "job_status": "advisors",
     "partner_filing": "advisors",
+    "compliance_report": "leads",
     "quarterly_figures": "everyone",
     "customer_contacts": "advisors",
     "batch_report": "everyone",
@@ -65,6 +67,7 @@
       "side": "quillon", "sensitivity": "clean-team", "purposes": ["valuation", "antitrust-review"]
     },
     "library://halvenwick/": { "side": "halvenwick", "sensitivity": "internal" },
+    "compliance://": { "side": "advisor", "sensitivity": "internal" },
     "plant://": { "side": "halvenwick", "sensitivity": "internal" },
     "finance://schema/": { "side": "shared", "sensitivity": "open" }
   }
