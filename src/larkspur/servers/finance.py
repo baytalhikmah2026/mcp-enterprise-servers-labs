@@ -98,8 +98,8 @@ def build_server(
         token_verifier=verifier,
         auth=token_rules(settings, "finance:read") if verifier else None,
         cache_hints={  # for the other shelf, the one at the client's
-            "tools/list": CacheHint(ttl_ms=5 * MINUTE * 1000, scope="public"),  # the same for everybody
-            "resources/read": CacheHint(ttl_ms=10_000),  # private, unless we say otherwise
+            "tools/list": CacheHint(ttl_ms=5 * MINUTE * 1000),  # private, too: the list depends on your role
+            "resources/read": CacheHint(ttl_ms=10_000),
         },
     )
 

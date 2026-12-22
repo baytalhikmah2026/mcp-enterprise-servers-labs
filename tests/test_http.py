@@ -20,7 +20,7 @@ class LetIn(TokenVerifier):
             subject="test",
             scopes=["dataroom:read"],
             resource=ADDRESS,
-            claims={"preferred_username": "test"},
+            claims={"preferred_username": "test", "roles": ["clean-team"]},
         )
 
 

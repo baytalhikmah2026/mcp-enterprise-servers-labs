@@ -37,6 +37,7 @@ def token(settings, key=OUR_KEY, algorithm="RS256", **changes) -> str:
         "sub": "analyst-1",
         "azp": "larkspur-agent",
         "preferred_username": "ada",
+        "roles": ["clean-team"],
         "scope": "dataroom:read",
         "iat": now,
         "exp": now + 300,

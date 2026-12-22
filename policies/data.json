@@ -1,0 +1,34 @@
+{
+  "groups": {
+    "everyone": ["advisor-lead", "clean-team", "quillon-staff", "halvenwick-staff"],
+    "advisors": ["advisor-lead", "clean-team"],
+    "plant people": ["advisor-lead", "clean-team", "halvenwick-staff"]
+  },
+  "tools": {
+    "who_am_i": "everyone",
+    "list_documents": "everyone",
+    "read_document": "everyone",
+    "search_documents": "everyone",
+    "document_stats": "everyone",
+    "document_stats_v2": "everyone",
+    "key_figures": "everyone",
+    "write_note": "advisors",
+    "read_note": "advisors",
+    "index_room": "advisors",
+    "start_indexing": "advisors",
+    "job_status": "advisors",
+    "partner_filing": "advisors",
+    "quarterly_figures": "everyone",
+    "batch_report": "everyone",
+    "customer_deliveries": "everyone",
+    "search_by_meaning": "everyone",
+    "list_files": "everyone",
+    "fetch_file": "everyone",
+    "suppliers_of": "everyone",
+    "what_depends_on": "everyone",
+    "plant_events": "plant people",
+    "company_overview": "advisors",
+    "batch_file": "everyone",
+    "find_in_sources": "everyone"
+  }
+}

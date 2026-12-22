@@ -2,6 +2,7 @@
 import re
 import time
 from collections import deque
+from collections.abc import Callable, Iterable
 from contextvars import ContextVar
 from datetime import UTC, datetime
 
@@ -9,7 +10,7 @@ from mcp.server import ServerRequestContext
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from larkspur.security.auth import caller
-from larkspur.settings import Settings
+from larkspur.settings import Settings, comma_list
 
 
 class CallerContext(BaseModel):
@@ -21,6 +22,7 @@ class CallerContext(BaseModel):
     client_id: str = Field(description="the program they use")
     certificate: str | None = Field(description="the computer's certificate, as the WAF checked it")
     side: str = Field(description="quillon, halvenwick or advisor; empty if nobody has said")
+    roles: tuple[str, ...] = Field(description="the jobs they have here")
     token_age: int = Field(description="seconds since the sign-in office wrote the token")
     calls_last_minute: int = Field(description="how often this caller asked for data in the last 60 seconds")
     at: AwareDatetime = Field(description="when the request came in")
@@ -57,7 +59,9 @@ def certificate_name(ctx: ServerRequestContext, settings: Settings) -> str | Non
     return names[0] if len(names) == 1 else None  # two names on one certificate? Then we believe neither
 
 
-def look(ctx: ServerRequestContext, settings: Settings, calls: int) -> CallerContext:
+def look(
+    ctx: ServerRequestContext, settings: Settings, calls: int, known: Callable[[Iterable[str]], tuple[str, ...]]
+) -> CallerContext:
     """Collect what we know about this request. Nothing in here comes from the arguments of the call."""
     token = caller()
     claims = (token.claims or {}) if token else {}
@@ -66,6 +70,7 @@ def look(ctx: ServerRequestContext, settings: Settings, calls: int) -> CallerCon
         client_id=token.client_id if token else "local",
         certificate=certificate_name(ctx, settings),
         side=claims.get("side", "") if token else settings.side,
+        roles=known(claims.get("roles", []) if token else comma_list(settings.roles)),
         token_age=max(0, int(time.time()) - claims.get("iat", 0)) if token else 0,
         calls_last_minute=calls,
         at=datetime.now(UTC),

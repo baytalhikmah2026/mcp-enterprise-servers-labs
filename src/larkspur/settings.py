@@ -124,6 +124,9 @@ class Settings(BaseSettings):
     behind_waf: bool = False
     known_computers: str = "agent"
     calls_per_minute: int = 120
+    # Lab 42: who may use which tool, and your own roles over stdio, where nobody signs in ("" = none)
+    policies_dir: Path = Path("policies")
+    roles: str = ""
 
 
 if __name__ == "__main__":

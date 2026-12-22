@@ -2,6 +2,19 @@
   "realm": "orrinmoor",
   "enabled": true,
   "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      { "name": "advisor-lead", "description": "Leads the deal at Orrinmoor" },
+      { "name": "clean-team", "description": "Advisors who may see both sides, and the AI that helps them" },
+      { "name": "quillon-staff", "description": "People from Quillon" },
+      { "name": "halvenwick-staff", "description": "People from Halvenwick" }
+    ]
+  },
+  "scopeMappings": [
+    { "client": "larkspur-agent", "roles": ["clean-team"] },
+    { "client": "larkspur-desk", "roles": ["advisor-lead", "clean-team", "quillon-staff", "halvenwick-staff"] },
+    { "client": "larkspur-gateway", "roles": ["advisor-lead", "clean-team", "quillon-staff", "halvenwick-staff"] }
+  ],
   "clientScopes": [
     {
       "name": "basic",
@@ -30,6 +43,17 @@
           "protocol": "openid-connect",
           "protocolMapper": "oidc-usermodel-attribute-mapper",
           "config": { "user.attribute": "side", "claim.name": "side", "access.token.claim": "true" }
+        },
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true"
+          }
         }
       ]
     },
@@ -222,6 +246,7 @@
       "clientId": "larkspur-agent",
       "name": "The AI analyst",
       "secret": "${LARKSPUR_AGENT_SECRET}",
+      "fullScopeAllowed": false,
       "publicClient": false,
       "serviceAccountsEnabled": true,
       "standardFlowEnabled": false,
@@ -232,6 +257,7 @@
     {
       "clientId": "larkspur-desk",
       "name": "Larkspur desk",
+      "fullScopeAllowed": false,
       "publicClient": true,
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
@@ -245,6 +271,7 @@
       "clientId": "larkspur-dataroom",
       "name": "The data room",
       "secret": "${LARKSPUR_SERVER_SECRET}",
+      "fullScopeAllowed": false,
       "publicClient": false,
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
@@ -256,12 +283,25 @@
       "clientId": "larkspur-gateway",
       "name": "The front door",
       "secret": "${LARKSPUR_GATEWAY_SECRET}",
+      "fullScopeAllowed": false,
       "publicClient": false,
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "attributes": { "standard.token.exchange.enabled": "true" },
       "defaultClientScopes": ["basic"],
       "optionalClientScopes": ["finance:read", "ip-library:read", "blobs:read"]
+    },
+    {
+      "clientId": "rival-agent",
+      "name": "Somebody else's AI",
+      "secret": "${LARKSPUR_RIVAL_SECRET}",
+      "fullScopeAllowed": false,
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "defaultClientScopes": ["basic"],
+      "optionalClientScopes": ["dataroom:read"]
     }
   ],
   "users": [
@@ -273,7 +313,30 @@
       "emailVerified": true,
       "enabled": true,
       "attributes": { "side": ["advisor"] },
+      "realmRoles": ["advisor-lead"],
       "credentials": [{"type": "password", "value": "${LARKSPUR_MAREN_PASSWORD}", "temporary": false}]
+    },
+    {
+      "username": "tobias",
+      "firstName": "Tobias",
+      "lastName": "Reyes",
+      "email": "tobias@orrinmoor.test",
+      "emailVerified": true,
+      "enabled": true,
+      "attributes": { "side": ["advisor"] },
+      "realmRoles": ["clean-team"],
+      "credentials": [{"type": "password", "value": "${LARKSPUR_TOBIAS_PASSWORD}", "temporary": false}]
+    },
+    {
+      "username": "owen",
+      "firstName": "Owen",
+      "lastName": "Tarrant",
+      "email": "owen@halvenwick.test",
+      "emailVerified": true,
+      "enabled": true,
+      "attributes": { "side": ["halvenwick"] },
+      "realmRoles": ["halvenwick-staff"],
+      "credentials": [{"type": "password", "value": "${LARKSPUR_OWEN_PASSWORD}", "temporary": false}]
     },
     {
       "username": "ines",
@@ -283,13 +346,15 @@
       "emailVerified": true,
       "enabled": true,
       "attributes": { "side": ["quillon"] },
+      "realmRoles": ["quillon-staff"],
       "credentials": [{"type": "password", "value": "${LARKSPUR_INES_PASSWORD}", "temporary": false}]
     },
     {
       "username": "service-account-larkspur-agent",
       "enabled": true,
       "serviceAccountClientId": "larkspur-agent",
-      "attributes": { "side": ["advisor"] }
+      "attributes": { "side": ["advisor"] },
+      "realmRoles": ["clean-team"]
     }
   ]
 }
