@@ -111,6 +111,9 @@ class Settings(BaseSettings):
     # Lab 36: the supply chain
     neo4j_url: str = "bolt://localhost:7687"
     neo4j_password: SecretStr = SecretStr("")
+    # Lab 37: news from the plants
+    kafka_address: str = "localhost:9092"
+    plant_news_seconds: float = 1.0  # tell subscribers at most this often
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@ from urllib.parse import urlsplit
 
 from larkspur.settings import Settings
 
-PORTS = {"dataroom": 8101, "finance": 8102, "ip-library": 8103, "blobs": 8104}
+PORTS = {"dataroom": 8101, "finance": 8102, "ip-library": 8103, "blobs": 8104, "plant-stream": 8106}
 
 
 def for_server(settings: Settings, name: str) -> Settings:

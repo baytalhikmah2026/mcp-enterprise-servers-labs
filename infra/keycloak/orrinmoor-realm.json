@@ -173,6 +173,24 @@
           "config": { "included.custom.audience": "https://localhost:8104/mcp", "access.token.claim": "true" }
         }
       ]
+    },
+    {
+      "name": "plant-stream:read",
+      "description": "Follow the news from the plants",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Follow the news from the plants"
+      },
+      "protocolMappers": [
+        {
+          "name": "for localhost:8106",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "https://localhost:8106/mcp", "access.token.claim": "true" }
+        }
+      ]
     }
   ],
   "clients": [
@@ -185,7 +203,7 @@
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "defaultClientScopes": ["basic"],
-      "optionalClientScopes": ["dataroom:read", "dataroom:write", "intranet:read", "finance:read", "ip-library:read", "blobs:read"]
+      "optionalClientScopes": ["dataroom:read", "dataroom:write", "intranet:read", "finance:read", "ip-library:read", "blobs:read", "plant-stream:read"]
     },
     {
       "clientId": "larkspur-desk",
@@ -197,7 +215,7 @@
       "redirectUris": ["http://127.0.0.1/722b5d9d8cf252b98531fbf08f7d2773/callback"],
       "attributes": { "pkce.code.challenge.method": "S256" },
       "defaultClientScopes": ["basic"],
-      "optionalClientScopes": ["dataroom:read", "dataroom:write", "finance:read", "ip-library:read", "blobs:read"]
+      "optionalClientScopes": ["dataroom:read", "dataroom:write", "finance:read", "ip-library:read", "blobs:read", "plant-stream:read"]
     },
     {
       "clientId": "larkspur-dataroom",

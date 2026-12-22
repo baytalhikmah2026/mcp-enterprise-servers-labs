@@ -5,6 +5,7 @@ description = "Orrinmoor Advisory's MCP data room for Project Larkspur"
 readme = "README.md"
 requires-python = ">=3.14,<3.15"
 dependencies = [
+    "aiokafka==0.15.0",
     "boto3==1.45.5",
     "cryptography==50.0.2",
     "httpx2==2.18.1",
@@ -23,12 +24,14 @@ dependencies = [
     "redis==8.2.1",
     "starlette==1.11.2",
     "uvicorn==0.58.0",
+    "websockets==17.4",
 ]
 
 [project.scripts]
 larkspur-dataroom = "larkspur.servers.dataroom:main"
 larkspur-dataroom-http = "larkspur.servers.http:main"
 larkspur-http = "larkspur.servers.http:choose"
+larkspur-plant-stream = "larkspur.servers.plant_stream:main"
 larkspur-graph = "larkspur.servers.graph:main"
 larkspur-blobs = "larkspur.servers.blobs:main"
 larkspur-ip-library = "larkspur.servers.ip_library:main"

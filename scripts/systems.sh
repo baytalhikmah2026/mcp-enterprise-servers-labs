@@ -2,7 +2,7 @@
 # Starts the companies' systems that you name, and stops the others, so your computer has room to breathe.
 # Run from the project folder:  scripts/systems.sh data vault
 set -euo pipefail
-ALL=(data vault vector pinecone blobs graph)
+ALL=(data vault vector pinecone blobs graph stream)
 compose() { docker compose -f infra/compose/compose.yaml "$@"; }
 
 start=() stop=()

@@ -28,6 +28,7 @@ from larkspur.security.ratelimit import Buckets, RateLimit
 from larkspur.security.tls import server_context
 from larkspur.servers.dataroom import build_server
 from larkspur.settings import Settings, comma_list
+from larkspur.transport.websocket import websocket_route
 
 # The headers a web page may send to us (the browser asks us first)
 MCP_HEADERS = ["Authorization", "Content-Type", "Mcp-Method", "Mcp-Name", "Mcp-Protocol-Version"]
@@ -53,6 +54,8 @@ def create_app(
             allowed_origins=origins,
         ),
     )
+    if mcp.name == "larkspur-plant-stream":  # the only one that also answers on a WebSocket
+        app.router.routes.append(websocket_route(mcp, settings, "plant-stream:read"))
     if settings.valkey_url:  # last in the list, so it runs after the sign-in and knows who is calling
         app.user_middleware.append(Middleware(RateLimit, buckets=Buckets(settings)))
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["POST"], allow_headers=MCP_HEADERS)
