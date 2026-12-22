@@ -36,6 +36,7 @@ class JobRegistry:
         self.ttl_seconds = ttl_seconds
         self._jobs: dict[str, JobStatus] = {}
         self._ended: dict[str, float] = {}  # when each finished job ended
+        self._owner: dict[str, str] = {}  # who started each job
         self._tasks: anyio.abc.TaskGroup | None = None
 
     @asynccontextmanager
@@ -46,19 +47,20 @@ class JobRegistry:
             yield
             tasks.cancel_scope.cancel()
 
-    def start(self, work: Work) -> JobStatus:
+    def start(self, work: Work, owner: str = "") -> JobStatus:
         """Start `work` in the background and return its ticket at once."""
         job = JobStatus(job_id=str(uuid4()))
         self._jobs[job.job_id] = job
+        self._owner[job.job_id] = owner
         self._tasks.start_soon(self._run, job, work)
         return job
 
-    def get(self, job_id: str) -> JobStatus | None:
-        """The job with this ticket, or None if there is none (any more)."""
+    def get(self, job_id: str, owner: str = "") -> JobStatus | None:
+        """The job with this ticket, or None if this caller has none (any more)."""
         oldest = time.monotonic() - self.ttl_seconds
         for old in [key for key, ended in self._ended.items() if ended < oldest]:
-            del self._ended[old], self._jobs[old]
-        return self._jobs.get(job_id)
+            del self._ended[old], self._jobs[old], self._owner[old]
+        return self._jobs.get(job_id) if self._owner.get(job_id) == owner else None
 
     def working(self) -> int:
         """How many jobs are running right now."""

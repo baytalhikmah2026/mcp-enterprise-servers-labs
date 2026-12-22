@@ -8,6 +8,7 @@ from mcp.server import CallNext, HandlerResult, ServerRequestContext
 from pydantic import BaseModel, ValidationError
 
 from larkspur.metrics import TOOL_CALLS, TOOL_LATENCY
+from larkspur.security.auth import caller
 
 log = logging.getLogger(__name__)
 RUN_ID = "com.orrinmoor/run-id"  # the agent sends the same value with every call for one question
@@ -46,6 +47,7 @@ async def record_requests(ctx: ServerRequestContext, call_next: CallNext) -> Han
         raise
     finally:
         seconds = time.perf_counter() - started
+        who = caller()
         fields = {
             "run_id": meta.get(RUN_ID),
             "request_id": ctx.request_id,
@@ -53,6 +55,8 @@ async def record_requests(ctx: ServerRequestContext, call_next: CallNext) -> Han
             "outcome": outcome,
             "duration_ms": round(seconds * 1000, 1),
             "client": (meta.get("io.modelcontextprotocol/clientInfo") or {}).get("name"),
+            "client_id": who.client_id if who else None,
+            "subject": who.subject if who else None,
         }
         if ctx.method == "tools/call":
             # A made-up name must not become a new row in the metrics, or a caller could fill them up.

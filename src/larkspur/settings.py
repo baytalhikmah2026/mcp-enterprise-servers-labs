@@ -64,6 +64,12 @@ class Settings(BaseSettings):
     client_cert: str = "agent"
     # Lab 23: the list of certificates that no longer count ("" = don't check)
     revocation_list: str = "ca.crl"
+    # Lab 24: tokens: the address they must be made for, who signs them, and how the agent signs in
+    public_url: str = "https://localhost:8101/mcp"
+    issuer_url: str = "http://localhost:8180/realms/orrinmoor"
+    agent_client_id: str = "larkspur-agent"
+    agent_secret: SecretStr = SecretStr("")
+    agent_scopes: str = "dataroom:read"
 
 
 if __name__ == "__main__":

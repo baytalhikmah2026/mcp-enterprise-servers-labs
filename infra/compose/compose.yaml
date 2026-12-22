@@ -53,6 +53,35 @@ services:
       interval: 5s # the image brings the check itself, but asks only every 30 seconds
     restart: unless-stopped
 
+  # The sign-in office (profile "auth"). Everything it knows comes from orrinmoor-realm.json at each fresh start.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    container_name: c5-keycloak
+    profiles: [auth]
+    command: start-dev --import-realm # a mode for learning: a real installation uses "start" and HTTPS
+    networks: [c5-edge, c5-internal]
+    ports:
+      - "127.0.0.1:8180:8080"
+    environment:
+      KC_HOSTNAME: http://localhost:8180
+    env_file: ${HOME}/.config/larkspur/keycloak.env # the admin's password and the clients' secrets
+    volumes:
+      - ../keycloak/orrinmoor-realm.json:/opt/keycloak/data/import/orrinmoor-realm.json:ro
+    mem_limit: 1g
+    healthcheck: # ready once it can show our realm
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/localhost/8080 &&
+          printf 'GET /realms/orrinmoor HTTP/1.0\r\n\r\n' >&3 &&
+          read -r -t 5 answer <&3 && [[ $$answer == *200* ]]
+      interval: 5s
+      timeout: 10s
+      retries: 60 # the first start can take a few minutes on a busy computer
+    restart: unless-stopped
+
   # One-off check (profile "check"): proves the internal network has no way out.
   airgap-check:
     image: python:3.14-slim-trixie

@@ -1,22 +1,32 @@
 """The front desk: which requests get in at the network address, and which are turned away."""
 import pytest
+from mcp.server.auth.provider import AccessToken, TokenVerifier
 from starlette.testclient import TestClient
 
 from larkspur.servers.http import create_app
 
 VERSION = "2026-07-28"
+ADDRESS = "https://localhost:8101/mcp"
 PAGE = "http://desk.orrinmoor.test"
+
+
+class LetIn(TokenVerifier):
+    """These tests are about the door, not about tokens: everybody is an analyst who may read."""
+
+    async def verify_token(self, token: str) -> AccessToken:
+        return AccessToken(token=token, client_id="test", subject="test", scopes=["dataroom:read"], resource=ADDRESS)
 
 
 @pytest.fixture
 def web(settings):
     """The web application, running inside the test. One web page is on the list of allowed origins."""
-    with TestClient(create_app(settings.model_copy(update={"allowed_origins": PAGE})), "http://localhost:8101") as web:
+    app = create_app(settings.model_copy(update={"allowed_origins": PAGE}), LetIn())
+    with TestClient(app, "https://localhost:8101") as web:
         yield web
 
 
-def list_documents(web: TestClient, **headers: str):
-    """Send one tools/call by hand, with extra headers if a test needs them."""
+def call_tool(web: TestClient, tool: str, arguments: dict | None = None, token: str | None = None, **headers: str):
+    """Send one tools/call by hand, with a token and extra headers if a test needs them."""
     meta = {
         "io.modelcontextprotocol/protocolVersion": VERSION,
         "io.modelcontextprotocol/clientInfo": {"name": "test", "version": "1"},
@@ -26,15 +36,21 @@ def list_documents(web: TestClient, **headers: str):
         "jsonrpc": "2.0",
         "id": 1,
         "method": "tools/call",
-        "params": {"name": "list_documents", "arguments": {}, "_meta": meta},
+        "params": {"name": tool, "arguments": arguments or {}, "_meta": meta},
     }
     standard = {
         "Accept": "application/json, text/event-stream",
         "MCP-Protocol-Version": VERSION,
         "Mcp-Method": "tools/call",
-        "Mcp-Name": "list_documents",
+        "Mcp-Name": tool,
     }
+    if token:
+        standard["Authorization"] = f"Bearer {token}"
     return web.post("/mcp", json=body, headers=standard | headers)
+
+
+def list_documents(web: TestClient, **headers: str):
+    return call_tool(web, "list_documents", token="any", **headers)
 
 
 def test_a_normal_call_gets_an_answer(web):

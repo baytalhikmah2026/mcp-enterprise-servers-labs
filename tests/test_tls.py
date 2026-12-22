@@ -8,7 +8,6 @@ import httpx2
 import pytest
 import uvicorn
 
-from larkspur.client.agent import connect
 from larkspur.security.tls import client_context, server_context
 from larkspur.servers.http import create_app
 
@@ -42,10 +41,9 @@ def address(settings, certificates):
     thread.join()
 
 
-@pytest.mark.anyio
-async def test_with_our_certificate_we_get_in(address, settings):
-    async with connect(address, settings) as client:
-        assert not (await client.call_tool("list_documents", {})).is_error
+def test_with_our_certificate_we_get_in(address, settings):
+    # The door opens. That a token is missing is the next question, and an answer from the data room.
+    assert httpx2.post(address, verify=client_context(settings)).status_code == 401
 
 
 def test_without_a_certificate_nobody_gets_in(address, certificates):

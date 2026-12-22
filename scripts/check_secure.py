@@ -9,6 +9,7 @@ import anyio
 import httpx2
 
 from larkspur.client.agent import connect, load_server
+from larkspur.security.tls import client_context
 from larkspur.settings import Settings
 
 SERVER = "larkspur-dataroom-http"
@@ -40,6 +41,8 @@ async def main() -> None:
         report(len((await client.list_tools()).tools) > 0, "lists its tools")
         report((await client.call_tool("no_such_tool", {})).is_error, "refuses an unknown tool")
 
+    async with httpx2.AsyncClient(verify=client_context(settings)) as http:
+        report((await http.post(address)).status_code == 401, "asks a caller without a token for one")
     our_ca_only = ssl.create_default_context(cafile=settings.certs_dir / "ca.crt")
     report(await turned_away(address, verify=our_ca_only), "turns away a caller without a certificate")
     report(await turned_away(address.replace("https://", "http://")), "does not speak plain HTTP")

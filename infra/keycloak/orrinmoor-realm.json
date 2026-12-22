@@ -1,0 +1,79 @@
+{
+  "realm": "orrinmoor",
+  "enabled": true,
+  "accessTokenLifespan": 300,
+  "clientScopes": [
+    {
+      "name": "basic",
+      "description": "Says who the token is about",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "false" },
+      "protocolMappers": [
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "config": { "access.token.claim": "true" }
+        }
+      ]
+    },
+    {
+      "name": "dataroom:read",
+      "description": "Read the documents of Project Larkspur",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true" },
+      "protocolMappers": [
+        {
+          "name": "for localhost:8101",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "https://localhost:8101/mcp", "access.token.claim": "true" }
+        }
+      ]
+    },
+    {
+      "name": "dataroom:write",
+      "description": "Save notes in the data room",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true" },
+      "protocolMappers": [
+        {
+          "name": "for localhost:8101",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "https://localhost:8101/mcp", "access.token.claim": "true" }
+        }
+      ]
+    },
+    {
+      "name": "intranet:read",
+      "description": "Read Orrinmoor's own news pages",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true" },
+      "protocolMappers": [
+        {
+          "name": "for intranet.orrinmoor.test",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "https://intranet.orrinmoor.test",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "larkspur-agent",
+      "name": "The AI analyst",
+      "secret": "${LARKSPUR_AGENT_SECRET}",
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "defaultClientScopes": ["basic"],
+      "optionalClientScopes": ["dataroom:read", "dataroom:write", "intranet:read"]
+    }
+  ]
+}

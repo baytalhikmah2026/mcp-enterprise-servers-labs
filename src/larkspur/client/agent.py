@@ -9,6 +9,7 @@ Run:  uv run larkspur-agent "Which plants does Halvenwick run?"
 """
 import argparse
 import json
+import ssl
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -17,6 +18,7 @@ from uuid import uuid4
 import anyio
 import httpx2
 from mcp import Client, MCPError, RequestTimeoutError, StdioServerParameters
+from mcp.client.oauth import ClientCredentialsAuth
 from mcp.client.streamable_http import streamable_http_client
 from mcp.server import MCPServer
 from mcp.types import CallToolResult, TextContent, Tool
@@ -47,6 +49,18 @@ def load_server(name: str = "larkspur-dataroom", config: Path = MCP_CONFIG) -> S
     return StdioServerParameters(command=entry["command"], args=entry.get("args", []), env=entry.get("env"))
 
 
+def sign_in(address: str, settings: Settings, tls: ssl.SSLContext) -> httpx2.Auth:
+    """Fetches a token from Keycloak when the server asks for one, and a new one when the old one runs out."""
+    return ClientCredentialsAuth(
+        address,
+        issuer=settings.issuer_url,
+        client_id=settings.agent_client_id,
+        client_secret=settings.agent_secret.get_secret_value(),
+        scopes=settings.agent_scopes.split(),
+        http_client_factory=lambda: httpx2.AsyncClient(verify=tls),
+    )
+
+
 @asynccontextmanager
 async def connect(
     server: StdioServerParameters | MCPServer | str, settings: Settings | None = None
@@ -56,10 +70,15 @@ async def connect(
         async with Client(server) as client:
             yield client
         return
-    # An address: over the network, with our certificate (reading may take long, a job sends news now and then)
-    tls = client_context(settings or Settings())
+    # An address: over the network, with our certificate and a token
+    settings = settings or Settings()
+    tls = client_context(settings)
     async with (
-        httpx2.AsyncClient(verify=tls, timeout=httpx2.Timeout(30.0, read=300.0)) as http,
+        httpx2.AsyncClient(
+            verify=tls,
+            auth=sign_in(server, settings, tls),
+            timeout=httpx2.Timeout(30.0, read=300.0),  # a job may take minutes, but sends news now and then
+        ) as http,
         Client(streamable_http_client(server, http_client=http)) as client,
     ):
         yield client

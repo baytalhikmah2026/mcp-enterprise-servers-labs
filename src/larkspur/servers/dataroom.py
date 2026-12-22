@@ -13,6 +13,7 @@ from typing import Annotated, Literal
 
 import anyio
 from mcp.server import MCPServer
+from mcp.server.auth.provider import TokenVerifier
 from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.mcpserver.resources import FileResource
@@ -27,6 +28,7 @@ from larkspur.logs import setup_logging
 from larkspur.middleware import record_requests
 from larkspur.paging import one_page, split_parts
 from larkspur.schemas import DOCUMENT_PATTERN, Company, DocumentName, DocumentStats, KeyFigures, SearchPage
+from larkspur.security.auth import caller_id, need_scope, token_rules
 from larkspur.security.paths import OutsideDataRoom, safe_path
 from larkspur.servers.catalogue import register_catalogue
 from larkspur.servers.figures import read_figures
@@ -60,8 +62,8 @@ HEALTH = "dataroom://shared/status/health"
 NOTE_NAME = r"^[a-z0-9][a-z0-9-]{0,40}$"
 
 
-def build_server(settings: Settings | None = None) -> MCPServer:
-    """Create the server and register everything it offers."""
+def build_server(settings: Settings | None = None, verifier: TokenVerifier | None = None) -> MCPServer:
+    """Create the server and register everything it offers. With a verifier, callers on the network need a token."""
     settings = settings or Settings()
     room = settings.dataroom_dir.resolve()
     jobs = JobRegistry(settings.job_ttl_seconds)
@@ -84,6 +86,8 @@ def build_server(settings: Settings | None = None) -> MCPServer:
         subscriptions=events,
         middleware=[record_requests],
         log_level=None,  # larkspur.logs decides what the log looks like
+        token_verifier=verifier,
+        auth=token_rules(settings) if verifier else None,
     )
 
     # Every Markdown document becomes a resource: dataroom://<company>/<section>/<document>
@@ -193,6 +197,7 @@ def build_server(settings: Settings | None = None) -> MCPServer:
         text: Annotated[str, Field(max_length=4000)],
     ) -> str:
         """Save an analyst's note as a new file. Existing notes are never overwritten."""
+        need_scope("dataroom:write")
         notes = settings.notes_dir.resolve()
         notes.mkdir(parents=True, exist_ok=True)
         path = safe_path(notes, f"{name}.md")
@@ -253,14 +258,14 @@ def build_server(settings: Settings | None = None) -> MCPServer:
         async def work(report) -> str:
             return await index_documents(served, open_document, settings.index_pause_seconds, report)
 
-        job = jobs.start(work)
+        job = jobs.start(work, caller_id())
         log.info("start_indexing: job %s", job.job_id)
         return job
 
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
     async def job_status(job_id: str) -> JobStatus:
         """How a background job is going. A finished job's ticket is kept for 15 minutes."""
-        job = jobs.get(job_id)
+        job = jobs.get(job_id, caller_id())
         if job is None:
             raise ToolError("no job with that ticket; it may have expired. Start a new one with start_indexing")
         return job
