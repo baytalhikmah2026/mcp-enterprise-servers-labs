@@ -11,21 +11,24 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
 
+import anyio
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.mcpserver.resources import FileResource
+from mcp.server.subscriptions import InMemorySubscriptionBus, ResourcesListChanged, ResourceUpdated
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from larkspur import __version__
 from larkspur.jobs import JobRegistry, JobStatus, index_documents
-from larkspur.schemas import Company, DocumentName, KeyFigures
+from larkspur.schemas import DOCUMENT_PATTERN, Company, DocumentName, KeyFigures
 from larkspur.security.paths import OutsideDataRoom, safe_path
 from larkspur.servers.catalogue import register_catalogue
 from larkspur.servers.figures import read_figures
 from larkspur.servers.prompts import register_prompts
 from larkspur.settings import Settings
+from larkspur.watcher import watch_documents
 
 log = logging.getLogger(__name__)
 
@@ -36,9 +39,9 @@ def document_id(room: Path, path: Path) -> str:
 
 
 def first_heading(path: Path) -> str:
-    """The document's first line without the leading '# ', used as its title."""
-    first = path.read_text(encoding="utf-8").splitlines()[0]
-    return first.removeprefix("# ").strip()
+    """The document's first line without the leading '# ', used as its title. An empty file gets its own name."""
+    lines = path.read_text(encoding="utf-8").splitlines() or [path.stem]
+    return lines[0].removeprefix("# ").strip()
 
 
 # document_stats may only run these functions: an allow-list, never a shell command.
@@ -46,6 +49,7 @@ REPORTS = {
     "word_count": lambda text: f"{len(text.split())} words",
     "list_sections": lambda text: "\n".join(re.findall(r"^#{1,3} (.+)$", text, re.MULTILINE)),
 }
+HEALTH = "dataroom://shared/status/health"
 NOTE_NAME = r"^[a-z0-9][a-z0-9-]{0,40}$"
 
 
@@ -54,40 +58,72 @@ def build_server(settings: Settings | None = None) -> MCPServer:
     settings = settings or Settings()
     room = settings.dataroom_dir.resolve()
     jobs = JobRegistry(settings.job_ttl_seconds)
+    events = InMemorySubscriptionBus()  # carries news from the server to everyone who subscribed
 
     @asynccontextmanager
     async def lifespan(server: MCPServer):
-        """From the moment the server starts until it stops, jobs can run in the background."""
-        async with jobs.running():
+        """From the moment the server starts until it stops: jobs can run, and changes are noticed."""
+        async with jobs.running(), anyio.create_task_group() as tasks:
+            if settings.watch_seconds > 0:
+                tasks.start_soon(watch_documents, room, settings.watch_seconds, on_change)
             yield
+            tasks.cancel_scope.cancel()
 
     mcp = MCPServer(
         "larkspur-dataroom",
         version=__version__,
         instructions="Orrinmoor Advisory's data room for Project Larkspur. Synthetic data only.",
         lifespan=lifespan,
+        subscriptions=events,
     )
 
     # Every Markdown document becomes a resource: dataroom://<company>/<section>/<document>
     served: list[str] = []  # only the documents that passed the check: the allow-list
-    for found in sorted(room.rglob("*.md")):
+
+    def serve(found: Path) -> bool:
+        """Offer one document, if its name fits and it really is inside the data room."""
         doc = document_id(room, found)
+        if not re.match(DOCUMENT_PATTERN, doc):
+            log.warning("skipped %s: use small letters, digits and hyphens, as company/section/document", doc)
+            return False
         try:
             path = safe_path(room, found.relative_to(room))
-        except OutsideDataRoom as error:
+            title = first_heading(path)
+        except (OutsideDataRoom, UnicodeDecodeError, OSError) as error:
             log.warning("skipped %s: %s", doc, error)
-            continue
+            return False
         mcp.add_resource(
             FileResource(
                 uri=f"dataroom://{doc}",
                 name=doc,
-                title=first_heading(path),
+                title=title,
                 mime_type="text/markdown",
                 path=path,
             )
         )
         served.append(doc)
+        return True
+
+    for found in sorted(room.rglob("*.md")):
+        serve(found)
     log.info("data room ready: %d documents", len(served))
+
+    @mcp.resource(HEALTH, name="health", title="Server health", mime_type="text/plain")
+    def health() -> str:
+        """How the data room server is doing."""
+        return f"ok: {len(served)} documents, {jobs.working()} jobs working"
+
+    async def on_change(path: Path) -> None:
+        """Tell everyone who subscribed. The message says what changed; the client reads it again."""
+        doc = document_id(room, path)
+        if doc in served and path.is_file():  # saved again
+            await events.publish(ResourceUpdated(uri=f"dataroom://{doc}"))
+        elif doc in served:  # deleted
+            served.remove(doc)
+            await events.publish(ResourceUpdated(uri=HEALTH))
+        elif path.is_file() and serve(path):  # new
+            await events.publish(ResourcesListChanged())
+            await events.publish(ResourceUpdated(uri=HEALTH))
 
     def open_document(document: str) -> str:
         """The text of one document, given as company/section/document."""

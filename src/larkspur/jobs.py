@@ -60,6 +60,10 @@ class JobRegistry:
             del self._ended[old], self._jobs[old]
         return self._jobs.get(job_id)
 
+    def working(self) -> int:
+        """How many jobs are running right now."""
+        return sum(job.status == "working" for job in self._jobs.values())
+
     async def _run(self, job: JobStatus, work: Work) -> None:
         async def report(progress: float, total: float | None = None, message: str | None = None) -> None:
             job.progress, job.total, job.message = progress, total, message

@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     index_pause_seconds: float = 1.0
     job_ttl_seconds: float = 900
     agent_tools: str = "list_documents,read_document,document_stats,key_figures"
+    # Lab 15: how often to look for changed documents (0 = never)
+    watch_seconds: float = 2.0
 
 
 if __name__ == "__main__":
