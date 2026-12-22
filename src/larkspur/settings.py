@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     page_size: int = 5
     # Lab 17: how long the agent waits for one tool, in seconds
     tool_timeout_seconds: float = 30.0
+    # Lab 19: how much the server logs (debug, info, warning or error)
+    log_level: str = "info"
 
 
 if __name__ == "__main__":

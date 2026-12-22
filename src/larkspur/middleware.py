@@ -1,0 +1,63 @@
+"""What happens around every request, whichever tool or document it asks for."""
+import logging
+import time
+
+import anyio
+from mcp import MCPError
+from mcp.server import CallNext, HandlerResult, ServerRequestContext
+from pydantic import BaseModel, ValidationError
+
+from larkspur.metrics import TOOL_CALLS, TOOL_LATENCY
+
+log = logging.getLogger(__name__)
+RUN_ID = "com.orrinmoor/run-id"  # the agent sends the same value with every call for one question
+
+
+def how_it_ended(result: HandlerResult) -> str:
+    """ok, refused (a tool said no), failed (a bug of ours), or unknown_tool."""
+    answer = result.model_dump(by_alias=True) if isinstance(result, BaseModel) else result or {}
+    if not answer.get("isError"):
+        return "ok"
+    text = (answer.get("content") or [{}])[0].get("text", "")
+    if text.startswith("Unknown tool"):
+        return "unknown_tool"
+    return "refused" if ": " in text else "failed"  # a refusal gives its reason after a colon, a crash gives none
+
+
+async def record_requests(ctx: ServerRequestContext, call_next: CallNext) -> HandlerResult:
+    """Write one log line per request, and count and time the tool calls."""
+    if ctx.request_id is None:  # a notification: nobody waits for an answer
+        return await call_next(ctx)
+    params = ctx.params or {}
+    meta = params.get("_meta") or {}
+    started, outcome = time.perf_counter(), "error"
+    try:
+        result = await call_next(ctx)
+        outcome = how_it_ended(result)
+        return result
+    except MCPError as error:
+        outcome = f"error {error.code}"
+        raise
+    except ValidationError:  # the request does not have the right shape
+        outcome = "error -32602"
+        raise
+    except anyio.get_cancelled_exc_class():  # the client stopped waiting
+        outcome = "cancelled"
+        raise
+    finally:
+        seconds = time.perf_counter() - started
+        fields = {
+            "run_id": meta.get(RUN_ID),
+            "request_id": ctx.request_id,
+            "method": ctx.method,
+            "outcome": outcome,
+            "duration_ms": round(seconds * 1000, 1),
+            "client": (meta.get("io.modelcontextprotocol/clientInfo") or {}).get("name"),
+        }
+        if ctx.method == "tools/call":
+            # A made-up name must not become a new row in the metrics, or a caller could fill them up.
+            tool = params.get("name") if outcome in ("ok", "refused", "failed", "cancelled") else "unknown"
+            fields["tool"] = params.get("name")
+            TOOL_CALLS.labels(tool=tool, outcome=outcome).inc()
+            TOOL_LATENCY.labels(tool=tool).observe(seconds)
+        log.info("request", extra={"fields": fields})

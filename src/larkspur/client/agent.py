@@ -10,12 +10,14 @@ Run:  uv run larkspur-agent "Which plants does Halvenwick run?"
 import argparse
 import json
 from pathlib import Path
+from uuid import uuid4
 
 import anyio
 from mcp import Client, MCPError, RequestTimeoutError, StdioServerParameters
 from mcp.types import CallToolResult, TextContent, Tool
 
 from larkspur.llm import get_llm
+from larkspur.middleware import RUN_ID
 from larkspur.settings import Settings
 
 MCP_CONFIG = Path("infra/mcp/mcp.json")  # the same server list the Inspector uses
@@ -62,10 +64,10 @@ def offered(tool: str, agent_tools: str) -> bool:
     return agent_tools == "all" or tool in agent_tools.split(",")
 
 
-async def call_tool(mcp: Client, name: str, arguments: dict, seconds: float) -> tuple[str, bool]:
+async def call_tool(mcp: Client, name: str, arguments: dict, seconds: float, meta: dict) -> tuple[str, bool]:
     """Run one tool. Returns its text, and whether it worked; a slow tool never holds up the conversation."""
     try:
-        result = await mcp.call_tool(name, arguments, read_timeout_seconds=seconds)
+        result = await mcp.call_tool(name, arguments, read_timeout_seconds=seconds, meta=meta)
     except RequestTimeoutError:
         return f"{name} did not answer within {seconds:g} seconds. Tell the user so in one sentence.", False
     return result_text(result), not result.is_error
@@ -87,6 +89,7 @@ async def run_agent(
     """Answer one question, or one of the server's prompts, calling the tools the model asks for."""
     settings = settings or Settings()
     server = server or load_server()
+    meta = {RUN_ID: str(uuid4())}  # one ID per question, sent with every call, so the log lines belong together
     llm = get_llm(settings)  # Lab 4: the one place that knows where the model lives
     async with connect(server) as mcp:
         listed = [t for t in (await mcp.list_tools()).tools if offered(t.name, settings.agent_tools)]
@@ -97,7 +100,7 @@ async def run_agent(
         # Small models guess document names; giving them the list up front saves a wasted step.
         catalog = ""
         if "list_documents" in allowed:
-            catalog = "\n\nDocuments in the data room:\n" + result_text(await mcp.call_tool("list_documents", {}))
+            catalog = "\n\nDocuments in the data room:\n" + result_text(await mcp.call_tool("list_documents", {}, meta=meta))
         messages = [{"role": "system", "content": SYSTEM.format(catalog=catalog)}]
         if prompt:
             try:
@@ -128,7 +131,7 @@ async def run_agent(
                     text = f"There is no tool called {name!r}. Available tools: {', '.join(sorted(allowed))}."
                     refused.add(asked)
                 else:
-                    text, ok = await call_tool(mcp, name, arguments, settings.tool_timeout_seconds)
+                    text, ok = await call_tool(mcp, name, arguments, settings.tool_timeout_seconds, meta)
                     if not ok:
                         print(f"  step {step}: refused: {text}")
                         refused.add(asked)

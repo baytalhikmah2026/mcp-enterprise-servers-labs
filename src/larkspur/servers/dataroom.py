@@ -23,6 +23,8 @@ from pydantic import Field
 from larkspur import __version__
 from larkspur.errors import unknown_document
 from larkspur.jobs import JobRegistry, JobStatus, index_documents
+from larkspur.logs import setup_logging
+from larkspur.middleware import record_requests
 from larkspur.paging import one_page, split_parts
 from larkspur.schemas import DOCUMENT_PATTERN, Company, DocumentName, DocumentStats, KeyFigures, SearchPage
 from larkspur.security.paths import OutsideDataRoom, safe_path
@@ -80,6 +82,8 @@ def build_server(settings: Settings | None = None) -> MCPServer:
         instructions="Orrinmoor Advisory's data room for Project Larkspur. Synthetic data only.",
         lifespan=lifespan,
         subscriptions=events,
+        middleware=[record_requests],
+        log_level=None,  # larkspur.logs decides what the log looks like
     )
 
     # Every Markdown document becomes a resource: dataroom://<company>/<section>/<document>
@@ -267,8 +271,7 @@ def build_server(settings: Settings | None = None) -> MCPServer:
     return mcp
 
 
-mcp = build_server()
-
-
 def main() -> None:
-    mcp.run()  # stdio
+    settings = Settings()
+    setup_logging(settings.log_level)
+    build_server(settings).run()  # stdio
