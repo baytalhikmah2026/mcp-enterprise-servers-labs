@@ -15,8 +15,8 @@ class DatabaseLogins:
 
     KEEP = 300  # seconds. The vault ends each login after 15 minutes, so we move on long before that
 
-    def __init__(self, settings: Settings) -> None:
-        self.settings = settings
+    def __init__(self, settings: Settings, role: str = "finance-reader") -> None:
+        self.settings, self.role = settings, role
         self.login: tuple[str, str] | None = None
         self.good_until = 0.0
         self.lock = anyio.Lock()
@@ -39,6 +39,6 @@ class DatabaseLogins:
         vault.auth.approle.login(
             role_id=self.settings.vault_role_id, secret_id=self.settings.vault_secret_id.get_secret_value()
         )
-        lease = vault.secrets.database.generate_credentials(name="finance-reader")
+        lease = vault.secrets.database.generate_credentials(name=self.role)
         log.info("a new database login: %s, good for %d minutes", lease["data"]["username"], lease["lease_duration"] // 60)
         return lease["data"]["username"], lease["data"]["password"]

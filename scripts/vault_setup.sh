@@ -13,18 +13,21 @@ SET client_min_messages = warning;
 DROP ROLE IF EXISTS finance_app;
 SELECT 'CREATE ROLE vault_admin LOGIN CREATEROLE' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'vault_admin') \gexec
 ALTER ROLE vault_admin PASSWORD '$password';
-GRANT finance_reader TO vault_admin WITH ADMIN OPTION;
+GRANT finance_reader, finance_eraser TO vault_admin WITH ADMIN OPTION;
 END
 
 # 2. The database engine: how to reach Postgres, and how a login is made and taken away.
 in_vault sh -c 'vault secrets list | grep -q ^database/ || vault secrets enable database'
 in_vault vault write database/config/larkspur \
-  plugin_name=postgresql-database-plugin allowed_roles=finance-reader username=vault_admin password="$password" \
+  plugin_name=postgresql-database-plugin allowed_roles=finance-reader,finance-eraser username=vault_admin password="$password" \
   connection_url='postgresql://{{username}}:{{password}}@postgres:5432/larkspur?sslmode=disable' \
   password_authentication=scram-sha-256
 in_vault vault write -force database/rotate-root/larkspur # from now on, only the vault knows that password
 in_vault vault write database/roles/finance-reader db_name=larkspur default_ttl=15m max_ttl=1h \
   creation_statements="$(<infra/vault/creation.sql)" revocation_statements="$(<infra/vault/revocation.sql)"
+in_vault vault write database/roles/finance-eraser db_name=larkspur default_ttl=5m max_ttl=5m \
+  creation_statements="$(sed s/finance_reader/finance_eraser/ infra/vault/creation.sql)" \
+  revocation_statements="$(<infra/vault/revocation.sql)"
 
 # 3. The finance server's own way in, good for a day.
 in_vault sh -c 'vault auth list | grep -q ^approle/ || vault auth enable approle'
@@ -36,4 +39,12 @@ umask 077
   echo "LARKSPUR_VAULT_ROLE_ID=$(in_vault vault read -field=role_id auth/approle/role/finance-server/role-id)"
   echo "LARKSPUR_VAULT_SECRET_ID=$(in_vault vault write -force -field=secret_id auth/approle/role/finance-server/secret-id)"
 } >~/.config/larkspur/vault.env
+
+# 4. Another way in, for scripts/forget.py. It fetches logins that may delete people, and no server has it.
+echo 'path "database/creds/finance-eraser" { capabilities = ["read"] }' | in_vault vault policy write finance-eraser -
+in_vault vault write auth/approle/role/finance-eraser token_policies=finance-eraser token_ttl=5m secret_id_ttl=24h
+{
+  echo "ROLE_ID=$(in_vault vault read -field=role_id auth/approle/role/finance-eraser/role-id)"
+  echo "SECRET_ID=$(in_vault vault write -force -field=secret_id auth/approle/role/finance-eraser/secret-id)"
+} >~/.config/larkspur/eraser.env
 echo "The vault is ready."

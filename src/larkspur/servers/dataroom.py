@@ -85,13 +85,19 @@ def build_server(settings: Settings | None = None, verifier: TokenVerifier | Non
             yield
             tasks.cancel_scope.cancel()
 
+    files: dict[str, Path] = {}  # the address of every document, and where it is on the disk
+
+    def still_there(uri: str) -> bool:
+        """A document that somebody has withdrawn disappears from the list at once."""
+        return uri not in files or files[uri].is_file()
+
     mcp = MCPServer(
         "larkspur-dataroom",
         version=__version__,
         instructions="Orrinmoor Advisory's data room for Project Larkspur. Synthetic data only.",
         lifespan=lifespan,
         subscriptions=events,
-        middleware=[record_requests, Gate(settings, "dataroom")],
+        middleware=[record_requests, Gate(settings, "dataroom", still_there)],
         log_level=None,  # larkspur.logs decides what the log looks like
         token_verifier=verifier,
         auth=token_rules(settings) if verifier else None,
@@ -122,6 +128,7 @@ def build_server(settings: Settings | None = None, verifier: TokenVerifier | Non
             )
         )
         served.append(doc)
+        files[f"dataroom://{doc}"] = path
         return True
 
     for found in sorted(room.rglob("*.md")):
@@ -140,6 +147,7 @@ def build_server(settings: Settings | None = None, verifier: TokenVerifier | Non
             await events.publish(ResourceUpdated(uri=f"dataroom://{doc}"))
         elif doc in served:  # deleted
             served.remove(doc)
+            await events.publish(ResourcesListChanged())  # clients that keep a list fetch it again
             await events.publish(ResourceUpdated(uri=HEALTH))
         elif path.is_file() and serve(path):  # new
             await events.publish(ResourcesListChanged())

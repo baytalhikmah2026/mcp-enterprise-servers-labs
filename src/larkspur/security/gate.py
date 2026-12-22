@@ -1,5 +1,6 @@
 """The gate that every request passes, in every server: first the caller's context, then the question to OPA."""
 import logging
+from collections.abc import Callable
 from typing import Any
 
 import anyio
@@ -43,8 +44,9 @@ def short(value: Any) -> Any:
 
 
 class Gate(MethodMiddleware):
-    def __init__(self, settings: Settings, server: str) -> None:
+    def __init__(self, settings: Settings, server: str, still_there: Callable[[str], bool] = lambda uri: True) -> None:
         self.settings, self.server = settings, server
+        self.still_there = still_there  # what was withdrawn isn't mentioned any more
         self.pace = Pace()
         self.labels = Labels(settings.policies_dir)
         self.policy = Policy(settings)
@@ -147,9 +149,10 @@ class Gate(MethodMiddleware):
         return result
 
     async def on_list_resources(self, ctx, params, call_next) -> ListResourcesResult:
-        """The same for things: what you may not open isn't mentioned."""
+        """The same for things: what you may not open isn't mentioned, and neither is what no longer exists."""
         result = await call_next(ctx, params)
-        result.resources = [thing for thing in result.resources if may_see(str(thing.uri))]
+        there = [thing for thing in result.resources if self.still_there(str(thing.uri))]
+        result.resources = [thing for thing in there if may_see(str(thing.uri))]
         result.cache_scope = "private"
         return result
 
