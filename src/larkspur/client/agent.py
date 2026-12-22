@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 
 import anyio
-from mcp import Client, MCPError, StdioServerParameters
+from mcp import Client, MCPError, RequestTimeoutError, StdioServerParameters
 from mcp.types import CallToolResult, TextContent, Tool
 
 from larkspur.llm import get_llm
@@ -62,6 +62,15 @@ def offered(tool: str, agent_tools: str) -> bool:
     return agent_tools == "all" or tool in agent_tools.split(",")
 
 
+async def call_tool(mcp: Client, name: str, arguments: dict, seconds: float) -> tuple[str, bool]:
+    """Run one tool. Returns its text, and whether it worked; a slow tool never holds up the conversation."""
+    try:
+        result = await mcp.call_tool(name, arguments, read_timeout_seconds=seconds)
+    except RequestTimeoutError:
+        return f"{name} did not answer within {seconds:g} seconds. Tell the user so in one sentence.", False
+    return result_text(result), not result.is_error
+
+
 async def prompt_messages(mcp: Client, name: str, arguments: dict[str, str]) -> list[dict]:
     """Fetch a ready-made question from the server, in the format the model's chat API expects."""
     prompt = await mcp.get_prompt(name, arguments)
@@ -98,6 +107,7 @@ async def run_agent(
         if question:
             messages.append({"role": "user", "content": question})
 
+        refused: set[str] = set()  # calls that already failed once
         options = {"temperature": 0, "num_predict": settings.agent_max_tokens}
         for step in range(1, settings.agent_max_steps + 1):
             response = await llm.chat(model=settings.chat_model, messages=messages, tools=tools, options=options)
@@ -110,14 +120,18 @@ async def run_agent(
 
             for call in response.message.tool_calls:
                 name, arguments = call.function.name, dict(call.function.arguments)
-                print(f"  step {step}: {name} {json.dumps(arguments)}")
+                asked = f"{name} {json.dumps(arguments)}"
+                print(f"  step {step}: {asked}")
+                if asked in refused:
+                    return f"Stopped: the model asked twice for a call that had already failed: {asked}"
                 if name not in allowed:
                     text = f"There is no tool called {name!r}. Available tools: {', '.join(sorted(allowed))}."
+                    refused.add(asked)
                 else:
-                    result = await mcp.call_tool(name, arguments)
-                    text = result_text(result)
-                    if result.is_error:
+                    text, ok = await call_tool(mcp, name, arguments, settings.tool_timeout_seconds)
+                    if not ok:
                         print(f"  step {step}: refused: {text}")
+                        refused.add(asked)
                 messages.append({"role": "tool", "tool_name": name, "content": text})
 
         return f"Stopped: no final answer within {settings.agent_max_steps} step(s)."

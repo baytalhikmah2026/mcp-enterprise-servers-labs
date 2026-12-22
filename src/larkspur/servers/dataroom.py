@@ -21,6 +21,7 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from larkspur import __version__
+from larkspur.errors import unknown_document
 from larkspur.jobs import JobRegistry, JobStatus, index_documents
 from larkspur.paging import one_page, split_parts
 from larkspur.schemas import DOCUMENT_PATTERN, Company, DocumentName, KeyFigures, SearchPage
@@ -135,7 +136,7 @@ def build_server(settings: Settings | None = None) -> MCPServer:
             log.warning("blocked: %s", error)
             raise ToolError(str(error)) from None
         if not path.is_file():
-            raise ToolError(f"no document called {document!r}; use list_documents to see them all")
+            raise unknown_document(document, served)
         return path.read_text(encoding="utf-8")
 
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))

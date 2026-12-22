@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     watch_seconds: float = 2.0
     # Lab 16: how many search hits fit on one page
     page_size: int = 5
+    # Lab 17: how long the agent waits for one tool, in seconds
+    tool_timeout_seconds: float = 30.0
 
 
 if __name__ == "__main__":
