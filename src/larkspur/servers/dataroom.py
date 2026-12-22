@@ -22,11 +22,13 @@ from pydantic import Field
 
 from larkspur import __version__
 from larkspur.jobs import JobRegistry, JobStatus, index_documents
-from larkspur.schemas import DOCUMENT_PATTERN, Company, DocumentName, KeyFigures
+from larkspur.paging import one_page, split_parts
+from larkspur.schemas import DOCUMENT_PATTERN, Company, DocumentName, KeyFigures, SearchPage
 from larkspur.security.paths import OutsideDataRoom, safe_path
 from larkspur.servers.catalogue import register_catalogue
 from larkspur.servers.figures import read_figures
 from larkspur.servers.prompts import register_prompts
+from larkspur.servers.search import find_lines
 from larkspur.settings import Settings
 from larkspur.watcher import watch_documents
 
@@ -144,16 +146,39 @@ def build_server(settings: Settings | None = None) -> MCPServer:
         return documents
 
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
-    def read_document(document: DocumentName) -> str:
+    def read_document(
+        document: DocumentName,
+        part: Annotated[int, Field(ge=1, description="long documents come in parts; 1 is the first")] = 1,
+    ) -> str:
         """Read the full text of one data-room document: its figures, tables and notes.
 
         Use this to answer any question about what a document says.
         """
-        text = open_document(document)
-        if len(text) > settings.max_doc_chars:
-            text = text[: settings.max_doc_chars] + f"\n[truncated: {settings.max_doc_chars} of {len(text)} characters]"
-        log.info("read_document: %s", document)
+        parts = split_parts(open_document(document), settings.max_doc_chars)
+        if part > len(parts):
+            raise ToolError(f"{document} has only {len(parts)} part(s)")
+        log.info("read_document: %s, part %d of %d", document, part, len(parts))
+        text = parts[part - 1]
+        if len(parts) > 1:
+            text += f"[part {part} of {len(parts)}; use search_documents to find a word in a long document]"
         return text
+
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    def search_documents(
+        query: Annotated[str, Field(min_length=2, max_length=80, description="a few words to look for")],
+        cursor: Annotated[str | None, Field(description="leave out for the first page")] = None,
+    ) -> SearchPage:
+        """Find the lines that mention some words, in every document, a few at a time, best matches first.
+
+        Use this when you don't know which document to read, or when a document is long.
+        """
+        hits = find_lines(query, served, open_document)
+        try:
+            page, next_cursor = one_page(hits, cursor, settings.page_size)
+        except ValueError:
+            raise ToolError("that cursor is not one of ours; leave it out to start from the first page") from None
+        log.info("search_documents: %d of %d hits", len(page), len(hits))
+        return SearchPage(hits=page, total=len(hits), next_cursor=next_cursor)
 
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=False))
     def write_note(

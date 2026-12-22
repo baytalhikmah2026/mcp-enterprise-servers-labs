@@ -31,3 +31,21 @@ class KeyFigures(BaseModel):
     unit: Literal["million"] = "million"
     source: DocumentName
     figures: list[Figure] = Field(min_length=1)
+
+
+class Hit(BaseModel):
+    """One line that mentions what was searched for."""
+
+    document: DocumentName
+    line: int = Field(description="line number in that document")
+    text: str = Field(description="the line itself")
+
+
+class SearchPage(BaseModel):
+    """One page of search hits."""
+
+    hits: list[Hit]
+    total: int = Field(description="how many hits there are in all")
+    next_cursor: str | None = Field(
+        default=None, description="there is more: call again with the same query and this cursor"
+    )

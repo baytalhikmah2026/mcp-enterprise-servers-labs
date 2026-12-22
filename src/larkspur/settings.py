@@ -39,9 +39,11 @@ class Settings(BaseSettings):
     # Lab 14: long jobs, and the tools the agent offers its model
     index_pause_seconds: float = 1.0
     job_ttl_seconds: float = 900
-    agent_tools: str = "list_documents,read_document,document_stats,key_figures"
+    agent_tools: str = "list_documents,read_document,document_stats,key_figures,search_documents"
     # Lab 15: how often to look for changed documents (0 = never)
     watch_seconds: float = 2.0
+    # Lab 16: how many search hits fit on one page
+    page_size: int = 5
 
 
 if __name__ == "__main__":
