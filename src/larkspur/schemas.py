@@ -33,6 +33,15 @@ class KeyFigures(BaseModel):
     figures: list[Figure] = Field(min_length=1)
 
 
+class DocumentStats(BaseModel):
+    """The shape of one document: its length and its headings."""
+
+    document: DocumentName
+    words: int
+    lines: int
+    sections: list[str] = Field(description="the headings, in order")
+
+
 class Hit(BaseModel):
     """One line that mentions what was searched for."""
 

@@ -5,8 +5,9 @@ from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ResourceNotFoundError, ToolError
 from mcp.types import Completion, CompletionArgument, CompletionContext, PromptReference, ResourceTemplateReference
 
-from larkspur.servers.prompts import COMPANIES
+from larkspur.servers.prompts import COMPANIES, one_of
 
+VERSIONS = ["1", "2"]  # the shapes a document can be read in; 1 stays the default, so old clients keep working
 PARTS = ["company", "section", "doc"]  # the three parts of a document's address, in order
 
 
@@ -24,14 +25,17 @@ def suggest(documents: list[str], name: str, chosen: dict[str, str]) -> list[str
 def register_catalogue(mcp: MCPServer, documents: list[str], read: Callable[[str], str]) -> None:
     """Add the address templates and the suggestions. `read` is the server's own checked reader."""
 
-    @mcp.resource("dataroom://{company}/{section}/{doc}", name="document", title="One document",
+    @mcp.resource("dataroom://{company}/{section}/{doc}{?version}", name="document", title="One document",
                   mime_type="text/markdown")
-    def document(company: str, section: str, doc: str) -> str:
-        """One data-room document, by company, section and name."""
+    def document(company: str, section: str, doc: str, version: str = "1") -> str:
+        """One data-room document. Version 1 is the plain text; version 2 starts with its source and length."""
+        one_of("version", version, VERSIONS)
+        name = f"{company}/{section}/{doc}"
         try:
-            return read(f"{company}/{section}/{doc}")
+            text = read(name)
         except ToolError as error:
             raise ResourceNotFoundError(str(error)) from None
+        return text if version == "1" else f"> Source: {name} | {len(text.split())} words\n\n{text}"
 
     @mcp.resource("dataroom://{company}/{section}", name="section-index", title="Index of one section",
                   mime_type="text/markdown")

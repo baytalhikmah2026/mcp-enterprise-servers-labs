@@ -7,7 +7,7 @@ from mcp import Client, StdioServerParameters
 from mcp.types import PromptReference, ResourceTemplateReference
 
 SERVER = StdioServerParameters(command="uv", args=["run", "larkspur-dataroom"])
-ADDRESS = ResourceTemplateReference(uri="dataroom://{company}/{section}/{doc}")
+ADDRESS = ResourceTemplateReference(uri="dataroom://{company}/{section}/{doc}{?version}")
 REVIEW = PromptReference(name="compliance_review")
 
 

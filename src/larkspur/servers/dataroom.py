@@ -24,7 +24,7 @@ from larkspur import __version__
 from larkspur.errors import unknown_document
 from larkspur.jobs import JobRegistry, JobStatus, index_documents
 from larkspur.paging import one_page, split_parts
-from larkspur.schemas import DOCUMENT_PATTERN, Company, DocumentName, KeyFigures, SearchPage
+from larkspur.schemas import DOCUMENT_PATTERN, Company, DocumentName, DocumentStats, KeyFigures, SearchPage
 from larkspur.security.paths import OutsideDataRoom, safe_path
 from larkspur.servers.catalogue import register_catalogue
 from larkspur.servers.figures import read_figures
@@ -52,6 +52,8 @@ REPORTS = {
     "word_count": lambda text: f"{len(text.split())} words",
     "list_sections": lambda text: "\n".join(re.findall(r"^#{1,3} (.+)$", text, re.MULTILINE)),
 }
+# A machine-readable "please move on" label for old tools (MCP asks for a name of our own in front)
+DEPRECATED = "com.orrinmoor/deprecated"
 HEALTH = "dataroom://shared/status/health"
 NOTE_NAME = r"^[a-z0-9][a-z0-9-]{0,40}$"
 
@@ -196,14 +198,29 @@ def build_server(settings: Settings | None = None) -> MCPServer:
         log.info("write_note: %s (%d characters)", name, len(text))
         return f"saved note {name!r}"
 
-    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    @mcp.tool(
+        annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
+        meta={DEPRECATED: {"replacement": "document_stats_v2", "removal": "0.3.0"}},
+    )
     def document_stats(report: Literal["word_count", "list_sections"], document: DocumentName) -> str:
-        """Describe a document's shape, never its content: its length or its headings.
-
-        word_count counts words; list_sections lists the headings. To learn what a document says, use read_document.
-        """
-        log.info("document_stats: %s on %s", report, document)
+        """Deprecated: use document_stats_v2. This tool goes away in version 0.3.0."""
+        log.warning("document_stats is deprecated: use document_stats_v2")
         return REPORTS[report](open_document(document))
+
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    def document_stats_v2(document: DocumentName) -> DocumentStats:
+        """Describe a document's shape, never its content: how long it is, and its headings.
+
+        To learn what a document says, use read_document.
+        """
+        text = open_document(document)
+        log.info("document_stats_v2: %s", document)
+        return DocumentStats(
+            document=document,
+            words=len(text.split()),
+            lines=len(text.splitlines()),
+            sections=REPORTS["list_sections"](text).splitlines(),
+        )
 
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
     def key_figures(company: Company) -> KeyFigures:
