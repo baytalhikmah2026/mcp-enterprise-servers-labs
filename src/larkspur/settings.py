@@ -101,6 +101,13 @@ class Settings(BaseSettings):
     pinecone_host: str = "http://localhost:5081"  # the practice server
     pinecone_api_key: SecretStr = SecretStr("practice-only")
     min_score: float = 0.6  # passages below this are about something else
+    # Lab 35: the deal's files
+    s3_url: str = "http://localhost:8333"
+    s3_bucket: str = "deal-files"
+    s3_key_id: str = "reader"
+    s3_secret: SecretStr = SecretStr("")
+    max_part_bytes: int = 4_000  # of a text, for the model
+    max_file_bytes: int = 2_000_000  # of a whole file, for a person's program
 
 
 if __name__ == "__main__":

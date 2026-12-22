@@ -30,6 +30,9 @@ volumes:
   # The research library's vectors (Lab 34).
   c5-milvus-data:
     name: c5-milvus-data
+  # The deal's files (Lab 35).
+  c5-seaweedfs-data:
+    name: c5-seaweedfs-data
 
 # What our own Python services have in common.
 x-larkspur: &larkspur
@@ -303,4 +306,31 @@ services:
     volumes:
       - ../../var/pinecone:/specs:ro
     mem_limit: 384m
+    restart: unless-stopped
+
+  # The file store (profile "blobs"). It speaks the same language as Amazon S3.
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.59
+    container_name: c5-seaweedfs
+    profiles: [blobs]
+    networks: [c5-edge, c5-internal]
+    ports:
+      - "127.0.0.1:8333:8333"
+    command:
+      - server
+      - -s3
+      - -s3.config=/etc/seaweedfs/s3.json
+      - -ip=seaweedfs
+      - -ip.bind=0.0.0.0
+      - -master.telemetry=false # it would send statistics to its makers; nothing leaves this building
+      - -s3.port.iceberg=0
+      - -s3.port.lance=0
+    volumes:
+      - c5-seaweedfs-data:/data
+      - ${HOME}/.config/larkspur/s3.json:/etc/seaweedfs/s3.json:ro # who may do what
+    mem_limit: 512m
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8333/healthz"]
+      interval: 5s
+      start_period: 30s
     restart: unless-stopped

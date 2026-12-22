@@ -26,6 +26,18 @@
       "protocolEra": "modern",
       "connectionTimeout": 60000
     },
+    "larkspur-blobs": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "larkspur-blobs"],
+      "protocolEra": "modern",
+      "connectionTimeout": 60000
+    },
+    "larkspur-blobs-http": {
+      "type": "streamable-http",
+      "url": "https://localhost:8104/mcp",
+      "protocolEra": "modern"
+    },
     "larkspur-ip-library-http": {
       "type": "streamable-http",
       "url": "https://localhost:8103/mcp",

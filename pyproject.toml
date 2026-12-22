@@ -5,6 +5,7 @@ description = "Orrinmoor Advisory's MCP data room for Project Larkspur"
 readme = "README.md"
 requires-python = ">=3.14,<3.15"
 dependencies = [
+    "boto3==1.45.5",
     "cryptography==50.0.2",
     "httpx2==2.18.1",
     "hvac==2.4.0",
@@ -27,6 +28,7 @@ dependencies = [
 larkspur-dataroom = "larkspur.servers.dataroom:main"
 larkspur-dataroom-http = "larkspur.servers.http:main"
 larkspur-http = "larkspur.servers.http:choose"
+larkspur-blobs = "larkspur.servers.blobs:main"
 larkspur-ip-library = "larkspur.servers.ip_library:main"
 larkspur-finance = "larkspur.servers.finance:main"
 larkspur-partner-api = "larkspur.mock.partner_api:main"
