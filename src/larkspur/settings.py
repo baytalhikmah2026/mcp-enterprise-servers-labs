@@ -31,6 +31,7 @@ class Settings(BaseSettings):
 
     dataroom_dir: Path = Path("dataroom")
     notes_key: SecretStr = SecretStr("")
+    notes_key_old: SecretStr = SecretStr("")  # Lab 28: the key before, until every note has moved
     # Lab 4: the local AI model
     ollama_host: str = "http://127.0.0.1:11434"
     chat_model: str = "llama3.2:3b"

@@ -26,7 +26,8 @@ async def test_a_note_is_never_overwritten(client, settings):
     note = {"name": "first-look", "text": "Ask about QB-17."}
     assert not (await client.call_tool("write_note", note)).is_error
     assert (await client.call_tool("write_note", note | {"text": "something else"})).is_error
-    assert (settings.notes_dir / "first-look.md").read_text(encoding="utf-8") == "Ask about QB-17."
+    assert "QB-17" not in (settings.notes_dir / "first-look.enc").read_text(encoding="utf-8")  # locked on disk
+    assert (await client.call_tool("read_note", {"name": "first-look"})).content[0].text == "Ask about QB-17."
 
 
 async def test_indexing_reports_progress(client):

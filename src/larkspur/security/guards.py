@@ -12,7 +12,7 @@ log = logging.getLogger(__name__)
 READING = {"list_documents", "read_document", "document_stats_v2", "key_figures", "search_documents"}
 TASKS = {
     "read-only": READING,
-    "note-taking": READING | {"write_note"},
+    "note-taking": READING | {"read_note", "write_note"},
 }
 
 # 2. Wording that belongs in a trick and hardly ever in a contract. A hint for people, not a wall.

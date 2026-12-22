@@ -1,4 +1,6 @@
 """What every test can ask for: a copy of the data room, and a client connected to a fresh server."""
+import base64
+import os
 import shutil
 from pathlib import Path
 
@@ -23,6 +25,7 @@ def settings(tmp_path: Path) -> Settings:
         _env_file=None,
         dataroom_dir=tmp_path / "dataroom",
         notes_dir=tmp_path / "notes",
+        notes_key=base64.b64encode(os.urandom(32)).decode(),
         index_pause_seconds=0,
         watch_seconds=0,
         valkey_url="",

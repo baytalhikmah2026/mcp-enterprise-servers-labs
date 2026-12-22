@@ -30,7 +30,7 @@ async def test_the_second_look_decides_about_writing(settings):
     assert "was stopped" in model.heard[-1]["content"]
     assert not settings.notes_dir.exists()
     await ask(settings, ADVICE, looks(True), says("Done."))
-    assert (settings.notes_dir / "partner-advice.md").exists()
+    assert (settings.notes_dir / "partner-advice.enc").exists()
 
 
 @pytest.mark.anyio

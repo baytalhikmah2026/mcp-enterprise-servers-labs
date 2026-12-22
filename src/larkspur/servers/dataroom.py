@@ -30,6 +30,7 @@ from larkspur.middleware import record_requests
 from larkspur.paging import one_page, split_parts
 from larkspur.schemas import DOCUMENT_PATTERN, Company, DocumentName, DocumentStats, KeyFigures, SearchPage
 from larkspur.security.auth import caller, caller_id, need_scope, token_rules
+from larkspur.security.crypto import CannotOpen, NoteLock
 from larkspur.security.exchange import swap_token
 from larkspur.security.paths import OutsideDataRoom, safe_path
 from larkspur.servers.catalogue import register_catalogue
@@ -68,6 +69,7 @@ def build_server(settings: Settings | None = None, verifier: TokenVerifier | Non
     """Create the server and register everything it offers. With a verifier, callers on the network need a token."""
     settings = settings or Settings()
     room = settings.dataroom_dir.resolve()
+    note_lock = NoteLock(settings.notes_key.get_secret_value(), settings.notes_key_old.get_secret_value())
     jobs = JobRegistry(settings.job_ttl_seconds)
     events = InMemorySubscriptionBus()  # carries news from the server to everyone who subscribed
 
@@ -202,12 +204,24 @@ def build_server(settings: Settings | None = None, verifier: TokenVerifier | Non
         need_scope("dataroom:write")
         notes = settings.notes_dir.resolve()
         notes.mkdir(parents=True, exist_ok=True)
-        path = safe_path(notes, f"{name}.md")
+        path = safe_path(notes, f"{name}.enc")
         if path.exists():
             raise ToolError(f"a note called {name!r} already exists; choose another name")
-        path.write_text(text, encoding="utf-8")
+        path.write_text(note_lock.lock(name, text), encoding="utf-8")
         log.info("write_note: %s (%d characters)", name, len(text))
         return f"saved note {name!r}"
+
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    def read_note(name: Annotated[str, Field(pattern=NOTE_NAME, description="the name it was saved under")]) -> str:
+        """Read a note that an analyst saved with write_note."""
+        path = safe_path(settings.notes_dir, f"{name}.enc")
+        if not path.exists():
+            raise ToolError(f"there is no note called {name!r}")
+        try:
+            return note_lock.unlock(name, path.read_text(encoding="utf-8"))
+        except CannotOpen as error:
+            log.error("read_note: %s", error)
+            raise ToolError(f"note {name!r} can't be opened: it was changed, or its key is gone") from None
 
     @mcp.tool(
         annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
