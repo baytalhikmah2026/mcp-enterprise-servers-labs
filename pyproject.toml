@@ -10,12 +10,14 @@ dependencies = [
     "hvac==2.4.0",
     "mcp[cli]==2.4.0",
     "ollama==0.6.5",
+    "pinecone==11.1.0",
     "prometheus-client==0.27.0",
     "psycopg-pool==3.3.4",
     "psycopg[binary]==3.3.10",
     "pydantic==2.14.4",
     "pydantic-settings==2.16.4",
     "pyjwt[crypto]==2.15.1",
+    "pymilvus==3.0.5",
     "redis==8.2.1",
     "starlette==1.11.2",
     "uvicorn==0.58.0",
@@ -25,6 +27,7 @@ dependencies = [
 larkspur-dataroom = "larkspur.servers.dataroom:main"
 larkspur-dataroom-http = "larkspur.servers.http:main"
 larkspur-http = "larkspur.servers.http:choose"
+larkspur-ip-library = "larkspur.servers.ip_library:main"
 larkspur-finance = "larkspur.servers.finance:main"
 larkspur-partner-api = "larkspur.mock.partner_api:main"
 larkspur-agent = "larkspur.client.agent:main"

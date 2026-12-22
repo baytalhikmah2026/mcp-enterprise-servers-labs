@@ -10,6 +10,7 @@ Values come from, in this order (a later source wins):
 Show the current settings:  uv run python -m larkspur.settings
 """
 from pathlib import Path
+from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -94,6 +95,12 @@ class Settings(BaseSettings):
     vault_secret_id: SecretStr = SecretStr("")
     # Lab 33: whose rows you see over stdio, where nobody signs in: quillon, halvenwick or advisor ("" = none)
     side: str = ""
+    # Lab 34: the research library, searched by meaning
+    vector_store: Literal["milvus", "pinecone"] = "milvus"
+    milvus_url: str = "http://localhost:19530"
+    pinecone_host: str = "http://localhost:5081"  # the practice server
+    pinecone_api_key: SecretStr = SecretStr("practice-only")
+    min_score: float = 0.6  # passages below this are about something else
 
 
 if __name__ == "__main__":

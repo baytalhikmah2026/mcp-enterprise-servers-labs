@@ -27,6 +27,9 @@ volumes:
   # The finance database's files (Lab 31).
   c5-postgres-data:
     name: c5-postgres-data
+  # The research library's vectors (Lab 34).
+  c5-milvus-data:
+    name: c5-milvus-data
 
 # What our own Python services have in common.
 x-larkspur: &larkspur
@@ -245,3 +248,59 @@ services:
     volumes:
       - ../../scripts/airgap_check.py:/check/airgap_check.py:ro
     command: ["python", "/check/airgap_check.py"]
+
+  # The vector database (profile "vector"). The first service only makes the volume belong to Milvus, then it ends.
+  milvus-init:
+    image: milvusdb/milvus:v3.0.8
+    profiles: [vector]
+    user: "0:0"
+    network_mode: none
+    entrypoint: [chown, -R, "milvus:milvus", /var/lib/milvus]
+    volumes:
+      - c5-milvus-data:/var/lib/milvus
+
+  milvus:
+    image: milvusdb/milvus:v3.0.8
+    container_name: c5-milvus
+    profiles: [vector]
+    depends_on:
+      milvus-init:
+        condition: service_completed_successfully
+    networks: [c5-edge, c5-internal]
+    ports:
+      - "127.0.0.1:19530:19530"
+      - "127.0.0.1:9091:9091" # health, and a small web page: http://localhost:9091/webui/
+    command: [milvus, run, standalone]
+    environment:
+      DEPLOY_MODE: STANDALONE
+      ETCD_USE_EMBED: "true"
+      ETCD_DATA_DIR: /var/lib/milvus/etcd
+      ETCD_CONFIG_PATH: /milvus/configs/embedEtcd.yaml
+      COMMON_STORAGETYPE: local
+    security_opt: ["seccomp:unconfined"] # Milvus needs system calls that Docker blocks by default
+    volumes:
+      - c5-milvus-data:/var/lib/milvus
+      - ../milvus/embedEtcd.yaml:/milvus/configs/embedEtcd.yaml:ro
+      - ../milvus/user.yaml:/milvus/configs/user.yaml:ro
+    mem_limit: 3g
+    healthcheck:
+      test: [CMD, curl, -fs, http://localhost:9091/healthz]
+      interval: 10s
+      start_period: 90s
+    restart: unless-stopped
+
+  # A practice server for Pinecone (profile "pinecone"). It checks our requests against Pinecone's own API
+  # description, and gives the same example answer every time.
+  pinecone-mock:
+    image: stoplight/prism:5.14.3
+    platform: linux/amd64
+    container_name: c5-pinecone-mock
+    profiles: [pinecone]
+    networks: [c5-edge]
+    ports:
+      - "127.0.0.1:5081:5081"
+    command: [mock, -h, 0.0.0.0, -p, "5081", /specs/2026-07/db_data_2026-07.oas.yaml]
+    volumes:
+      - ../../var/pinecone:/specs:ro
+    mem_limit: 384m
+    restart: unless-stopped

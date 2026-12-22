@@ -60,10 +60,10 @@ def create_app(
 
 
 def main(name: str = "dataroom") -> None:
-    """Serve one server over HTTPS. Each one lives in the module larkspur.servers.<name>."""
+    """Serve one server over HTTPS. Each one lives in a module of the same name in larkspur.servers."""
     settings = for_server(Settings(), name)
     setup_logging(settings.log_level)
-    build = import_module(f"larkspur.servers.{name}").build_server
+    build = import_module(f"larkspur.servers.{name.replace('-', '_')}").build_server
     tls = server_context(settings)
     uvicorn.run(
         create_app(settings, build=build),

@@ -19,6 +19,18 @@
       "protocolEra": "modern",
       "connectionTimeout": 60000
     },
+    "larkspur-ip-library": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "larkspur-ip-library"],
+      "protocolEra": "modern",
+      "connectionTimeout": 60000
+    },
+    "larkspur-ip-library-http": {
+      "type": "streamable-http",
+      "url": "https://localhost:8103/mcp",
+      "protocolEra": "modern"
+    },
     "larkspur-finance-http": {
       "type": "streamable-http",
       "url": "https://localhost:8102/mcp",
