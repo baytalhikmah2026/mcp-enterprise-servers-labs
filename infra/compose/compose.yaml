@@ -82,6 +82,20 @@ services:
       retries: 60 # the first start can take a few minutes on a busy computer
     restart: unless-stopped
 
+  # Counts requests for the rate limit (profile "limits"). It forgets everything when it stops, and that's fine.
+  valkey:
+    image: valkey/valkey:9.2.2
+    container_name: c5-valkey
+    profiles: [limits]
+    command: valkey-server --save "" --maxmemory 64mb --maxmemory-policy volatile-ttl
+    networks: [c5-edge, c5-internal]
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: [CMD, valkey-cli, ping]
+      interval: 5s
+    restart: unless-stopped
+
   # One-off check (profile "check"): proves the internal network has no way out.
   airgap-check:
     image: python:3.14-slim-trixie

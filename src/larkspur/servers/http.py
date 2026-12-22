@@ -10,12 +10,14 @@ from mcp.server.auth.provider import TokenVerifier
 from mcp.server.transport_security import TransportSecuritySettings
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from starlette.applications import Starlette
+from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
 from larkspur.logs import setup_logging
 from larkspur.security.auth import KeycloakVerifier
+from larkspur.security.ratelimit import Buckets, RateLimit
 from larkspur.security.tls import server_context
 from larkspur.servers.dataroom import build_server
 from larkspur.settings import Settings, comma_list
@@ -42,6 +44,8 @@ def create_app(settings: Settings | None = None, verifier: TokenVerifier | None 
             allowed_origins=origins,
         ),
     )
+    if settings.valkey_url:  # last in the list, so it runs after the sign-in and knows who is calling
+        app.user_middleware.append(Middleware(RateLimit, buckets=Buckets(settings)))
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["POST"], allow_headers=MCP_HEADERS)
     return app
 

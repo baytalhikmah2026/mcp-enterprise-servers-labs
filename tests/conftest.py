@@ -25,6 +25,7 @@ def settings(tmp_path: Path) -> Settings:
         notes_dir=tmp_path / "notes",
         index_pause_seconds=0,
         watch_seconds=0,
+        valkey_url="",
     )
 
 

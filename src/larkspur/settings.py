@@ -76,6 +76,10 @@ class Settings(BaseSettings):
     server_client_id: str = "larkspur-dataroom"
     server_secret: SecretStr = SecretStr("")
     partner_url: str = "http://localhost:8190"
+    # Lab 26: how many requests a caller may send at once, and how fast new ones are allowed ("" = no limit)
+    valkey_url: str = "redis://localhost:6379"
+    rate_burst: int = 20
+    rate_per_second: float = 5
 
 
 if __name__ == "__main__":

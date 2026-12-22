@@ -25,6 +25,7 @@ from mcp.types import CallToolResult, TextContent, Tool
 from ollama import AsyncClient
 
 from larkspur.client.login import browser_auth
+from larkspur.client.patient import PatientTransport
 from larkspur.llm import get_llm
 from larkspur.middleware import RUN_ID
 from larkspur.security.tls import client_context
@@ -78,7 +79,7 @@ async def connect(
     tls = client_context(settings)
     async with (
         httpx2.AsyncClient(
-            verify=tls,
+            transport=PatientTransport(verify=tls),
             auth=sign_in(server, settings, tls),
             timeout=httpx2.Timeout(30.0, read=300.0),  # a job may take minutes, but sends news now and then
         ) as http,
