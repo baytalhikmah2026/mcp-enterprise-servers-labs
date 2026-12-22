@@ -42,6 +42,8 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["redteam: tries to break into the running data room (scripts/redteam.sh)"]
+addopts = "-m 'not redteam'"
 
 [tool.coverage.report]
 fail_under = 80

@@ -13,6 +13,9 @@ infra/certs/out/
 # Files the data room writes while it runs
 var/
 
+# What the red team found
+reports/
+
 # Editor and system files
 .DS_Store
 .vscode/
