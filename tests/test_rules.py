@@ -1,5 +1,4 @@
 """Attributes: who somebody is, what the thing is, and what they need it for."""
-from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -7,46 +6,23 @@ from mcp import Client, MCPError
 from mcp.types import PromptReference
 
 from larkspur.client.agent import result_text
-from larkspur.security.context import PURPOSE, CallerContext
+from larkspur.security.context import PURPOSE
 from larkspur.security.labels import Labels
-from larkspur.security.rules import why_not
 from larkspur.servers.dataroom import build_server
 
-CONTRACT, RESEARCH = "dataroom://halvenwick/contracts/supply-agreement", "dataroom://quillon/research/pipeline"
-FIGURES, BRIEF = "dataroom://halvenwick/finance/q3-summary", "dataroom://shared/brief/deal-brief"
-CASES = [  # side, purpose, address, allowed?
-    ("advisor", "", BRIEF, True),
-    ("advisor", "", FIGURES, True),
-    ("advisor", "", CONTRACT, False),
-    ("advisor", "recall-check", CONTRACT, True),
-    ("advisor", "recall-check", RESEARCH, False),
-    ("advisor", "just-curious", BRIEF, False),
-    ("quillon", "", BRIEF, True),
-    ("quillon", "", RESEARCH, True),
-    ("quillon", "", FIGURES, False),
-    ("halvenwick", "", CONTRACT, True),
-    ("halvenwick", "", RESEARCH, False),
-    ("", "", FIGURES, False),
-    ("advisor", "", "dataroom://halvenwick/%63ontracts/supply-agreement", False),
-    ("quillon", "", "dataroom://quillon/../halvenwick/finance/q3-summary", False),
-    ("advisor", "", "dataroom://halvenwick/contracts", False),
-    ("advisor", "", "payroll://everybody", False),
-]
+CONTRACT = "dataroom://halvenwick/contracts/supply-agreement"
 
 
-def person(side: str, purpose: str) -> CallerContext:
-    cleared = ("valuation", "antitrust-review", "recall-check") if side == "advisor" else ()
-    return CallerContext(
-        user="ada", client_id="test", certificate=None, side=side, roles=("clean-team",), purpose=purpose,
-        cleared_for=cleared, token_age=0, calls_last_minute=1, at=datetime.now(UTC),
-    )
-
-
-@pytest.mark.parametrize("side, purpose, address, allowed", CASES)
-def test_the_rules(side, purpose, address, allowed):
-    labels = Labels(Path("policies"))
-    label = labels.table.get(labels.place_of(address))
-    assert (why_not(person(side, purpose), label) is None) == allowed
+@pytest.mark.parametrize("address, place", [
+    (CONTRACT, "dataroom://halvenwick/contracts/"),
+    ("dataroom://halvenwick/contracts", "dataroom://halvenwick/contracts/"),
+    ("dataroom://halvenwick/finance/q3-summary?version=2", "dataroom://halvenwick/"),
+    ("dataroom://halvenwick/%63ontracts/supply-agreement", None),
+    ("dataroom://quillon/../halvenwick/finance/q3-summary", None),
+    ("payroll://everybody", None),
+])
+def test_every_address_has_one_place(address, place):
+    assert Labels(Path("policies")).place_of(address) == place
 
 
 @pytest.fixture

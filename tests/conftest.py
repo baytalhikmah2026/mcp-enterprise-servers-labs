@@ -7,6 +7,9 @@ from pathlib import Path
 import pytest
 from mcp import Client
 
+from paper_judge import judge
+
+from larkspur.security.policy import Policy
 from larkspur.servers.dataroom import build_server
 from larkspur.settings import Settings
 
@@ -15,6 +18,16 @@ from larkspur.settings import Settings
 def anyio_backend() -> str:
     """Run the async tests on asyncio, as the server does."""
     return "asyncio"
+
+
+@pytest.fixture(autouse=True)
+def paper_judge(monkeypatch):
+    """Everyday tests don't need OPA. tests/test_policy.py makes sure that both judges say the same."""
+
+    async def ask(self, question: dict) -> dict:
+        return judge(question, self.folder)
+
+    monkeypatch.setattr(Policy, "ask", ask)
 
 
 @pytest.fixture

@@ -1,0 +1,40 @@
+"""A judge made of paper: the rules of Labs 42 and 43 in Python, so that everyday tests don't need OPA.
+
+policies/cases_test.json keeps the two judges together: both have to answer every case in it in the same way.
+"""
+import json
+from pathlib import Path
+
+
+def judge(question: dict, folder: Path = Path("policies")) -> dict:
+    """The same answer that policies/access.rego gives."""
+    table = json.loads((folder / "data.json").read_text(encoding="utf-8"))
+    who, reasons = question["subject"], []
+    roles = set(who["roles"]) & set(table["groups"]["everyone"])
+    tools = {tool for tool, group in table["tools"].items() if roles & set(table["groups"][group])}
+    cleared = not who["purpose"] or who["purpose"] in who["cleared_for"]
+
+    def may_open(label: dict) -> bool:
+        if label["sensitivity"] == "open" or label["side"] == who["side"]:
+            return True
+        needed = label.get("purposes", [])
+        return who["side"] == "advisor" and (label["sensitivity"] == "internal" or who["purpose"] in needed)
+
+    readable = {place for place, label in table["labels"].items() if roles and cleared and may_open(label)}
+    if not roles:
+        reasons.append("nobody has given you a role here")
+    elif question["tool"] and question["tool"] not in tools:
+        reasons.append("your role doesn't include this tool")
+    if not cleared:
+        reasons.append(f"you aren't cleared for the purpose '{who['purpose']}'")
+    for place in question["places"] if roles and cleared else []:
+        if place not in table["labels"]:
+            reasons.append("this address isn't on our map")
+        elif place not in readable and who["side"] != "advisor":
+            reasons.append("this belongs to the other side of the deal")
+        elif place not in readable:
+            wanted = ", ".join(table["labels"][place]["purposes"])
+            reasons.append(f"this is for the clean team; it needs a purpose, one of: {wanted}")
+    return {
+        "allow": not reasons, "reasons": sorted(set(reasons)), "tools": sorted(tools), "readable": sorted(readable)
+    }

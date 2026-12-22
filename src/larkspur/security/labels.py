@@ -1,4 +1,4 @@
-"""Labels: whose a thing is, how sensitive it is, and what it may be opened for. They are kept in policies/data.json."""
+"""The map: which tools we have, and in which place an address lies. OPA knows who may go there."""
 import json
 import re
 from collections.abc import Callable
@@ -6,23 +6,15 @@ from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel
-
 PLAIN = re.compile(r"[a-z0-9]+://[A-Za-z0-9._/-]+(\?version=[0-9]+)?")  # one spelling per address: no %2F, no spaces
-
-
-class Label(BaseModel, frozen=True):
-    side: str
-    sensitivity: str
-    purposes: tuple[str, ...] = ()  # only clean-team things have some
 
 
 class Labels:
     def __init__(self, folder: Path) -> None:
         table = json.loads((folder / "data.json").read_text(encoding="utf-8"))
         self.touches: dict[str, str] = table["touches"]  # a tool or prompt, and the address it opens
-        self.table = {place: Label(**words) for place, words in table["labels"].items()}
-        self.places = sorted(self.table, key=len, reverse=True)  # the most exact place first
+        self.tools = frozenset(table["tools"])
+        self.places = sorted(table["labels"], key=len, reverse=True)  # the most exact place first
 
     def place_of(self, address: str) -> str | None:
         """The most exact place on our map that this address lies in, or None if it isn't on the map."""

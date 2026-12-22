@@ -58,6 +58,7 @@ x-larkspur: &larkspur
     LARKSPUR_CACHE_URL: redis://valkey-cache:6379
     LARKSPUR_POSTGRES_URL: postgresql://postgres:5432/larkspur
     LARKSPUR_VAULT_ADDRESS: http://vault:8200
+    LARKSPUR_OPA_URL: http://opa:8181
     LARKSPUR_MILVUS_URL: http://milvus:19530
     LARKSPUR_S3_URL: http://seaweedfs:8333
     LARKSPUR_OLLAMA_HOST: http://ollama:11434
@@ -420,6 +421,31 @@ services:
     healthcheck:
       test: [CMD, valkey-cli, ping]
       interval: 5s
+    restart: unless-stopped
+
+  # The judge (profile "policy"): decides what callers may do. The files with the rules are read when it starts.
+  opa:
+    image: openpolicyagent/opa:1.23.3-static
+    container_name: c5-opa
+    profiles: [policy]
+    command:
+      - run
+      - --server
+      - --addr=0.0.0.0:8181
+      - --skip-version-check
+      - --config-file=/config/opa.yaml
+      - --ignore=*_test.*
+      - /policies
+    networks: [c5-edge, c5-internal]
+    ports:
+      - "127.0.0.1:8181:8181"
+    volumes:
+      - ../../policies:/policies:ro
+      - ../opa/opa.yaml:/config/opa.yaml:ro
+    healthcheck: # there is no shell in this image, so OPA asks itself
+      test: [CMD, /opa, eval, --fail, 'http.send({"method": "get", "url": "http://localhost:8181/health"}).status_code == 200']
+      interval: 5s
+    mem_limit: 128m
     restart: unless-stopped
 
   # The data lake (profile "lake"): three servers without a port on your machine, and one front door.

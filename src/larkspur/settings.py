@@ -124,12 +124,15 @@ class Settings(BaseSettings):
     behind_waf: bool = False
     known_computers: str = "agent"
     calls_per_minute: int = 120
-    # Lab 42: who may use which tool, and your own roles over stdio, where nobody signs in ("" = none)
+    # Lab 42: the tables of the rules, and your own roles over stdio, where nobody signs in ("" = none)
     policies_dir: Path = Path("policies")
     roles: str = ""
     # Lab 43: what you need things for, sent with every call; and, over stdio, what you are cleared for
     purpose: str = ""
     purposes: str = ""
+    # Lab 44: the judge, and how long we wait for an answer before it counts as a no
+    opa_url: str = "http://127.0.0.1:8181"
+    opa_seconds: float = 0.5
 
 
 if __name__ == "__main__":

@@ -2,7 +2,6 @@
 import re
 import time
 from collections import deque
-from collections.abc import Callable, Iterable
 from contextvars import ContextVar
 from datetime import UTC, datetime
 
@@ -62,9 +61,7 @@ def certificate_name(ctx: ServerRequestContext, settings: Settings) -> str | Non
     return names[0] if len(names) == 1 else None  # two names on one certificate? Then we believe neither
 
 
-def look(
-    ctx: ServerRequestContext, settings: Settings, calls: int, known: Callable[[Iterable[str]], tuple[str, ...]]
-) -> CallerContext:
+def look(ctx: ServerRequestContext, settings: Settings, calls: int) -> CallerContext:
     """Collect what we know about this request. Nothing in here comes from the arguments of the call."""
     token = caller()
     claims = (token.claims or {}) if token else {}
@@ -74,7 +71,7 @@ def look(
         client_id=token.client_id if token else "local",
         certificate=certificate_name(ctx, settings),
         side=claims.get("side", "") if token else settings.side,
-        roles=known(claims.get("roles", []) if token else comma_list(settings.roles)),
+        roles=tuple(claims.get("roles", []) if token else comma_list(settings.roles)),
         purpose=str(said) or ("" if token else settings.purpose),
         cleared_for=tuple(claims.get("purposes", []) if token else comma_list(settings.purposes)),
         token_age=max(0, int(time.time()) - claims.get("iat", 0)) if token else 0,
