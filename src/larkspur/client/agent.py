@@ -14,7 +14,9 @@ from uuid import uuid4
 
 import anyio
 from mcp import Client, MCPError, RequestTimeoutError, StdioServerParameters
+from mcp.server import MCPServer
 from mcp.types import CallToolResult, TextContent, Tool
+from ollama import AsyncClient
 
 from larkspur.llm import get_llm
 from larkspur.middleware import RUN_ID
@@ -38,7 +40,7 @@ def load_server(name: str = "larkspur-dataroom", config: Path = MCP_CONFIG) -> S
     return StdioServerParameters(command=entry["command"], args=entry.get("args", []), env=entry.get("env"))
 
 
-def connect(server: StdioServerParameters) -> Client:
+def connect(server: StdioServerParameters | MCPServer) -> Client:
     """The one place where the agent opens its connection to an MCP server."""
     return Client(server)
 
@@ -82,15 +84,16 @@ async def prompt_messages(mcp: Client, name: str, arguments: dict[str, str]) -> 
 async def run_agent(
     question: str,
     settings: Settings | None = None,
-    server: StdioServerParameters | None = None,
+    server: StdioServerParameters | MCPServer | None = None,
     prompt: str | None = None,
     prompt_arguments: dict[str, str] | None = None,
+    llm: AsyncClient | None = None,
 ) -> str:
     """Answer one question, or one of the server's prompts, calling the tools the model asks for."""
     settings = settings or Settings()
     server = server or load_server()
     meta = {RUN_ID: str(uuid4())}  # one ID per question, sent with every call, so the log lines belong together
-    llm = get_llm(settings)  # Lab 4: the one place that knows where the model lives
+    llm = llm or get_llm(settings)  # Lab 4: the one place that knows where the model lives
     async with connect(server) as mcp:
         listed = [t for t in (await mcp.list_tools()).tools if offered(t.name, settings.agent_tools)]
         if not listed:

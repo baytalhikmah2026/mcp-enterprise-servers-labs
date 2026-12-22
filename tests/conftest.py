@@ -1,0 +1,35 @@
+"""What every test can ask for: a copy of the data room, and a client connected to a fresh server."""
+import shutil
+from pathlib import Path
+
+import pytest
+from mcp import Client
+
+from larkspur.servers.dataroom import build_server
+from larkspur.settings import Settings
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    """Run the async tests on asyncio, as the server does."""
+    return "asyncio"
+
+
+@pytest.fixture
+def settings(tmp_path: Path) -> Settings:
+    """Settings that point at a throw-away copy, never at your real data room, notes or .env file."""
+    shutil.copytree("dataroom", tmp_path / "dataroom")
+    return Settings(
+        _env_file=None,
+        dataroom_dir=tmp_path / "dataroom",
+        notes_dir=tmp_path / "notes",
+        index_pause_seconds=0,
+        watch_seconds=0,
+    )
+
+
+@pytest.fixture
+async def client(settings: Settings):
+    """A client connected to a new server inside this program: no second process, no network."""
+    async with Client(build_server(settings), raise_exceptions=True) as connected:
+        yield connected
