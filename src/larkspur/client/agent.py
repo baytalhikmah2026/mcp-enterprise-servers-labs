@@ -5,13 +5,14 @@ hands the result back to the model, and repeats until the model answers or the s
 
 Run:  uv run larkspur-agent "Which plants does Halvenwick run?"
       uv run larkspur-agent --server <name from infra/mcp/mcp.json> "..."
+      uv run larkspur-agent --prompt diligence_question --arg company=quillon --arg topic="cash"
 """
 import argparse
 import json
 from pathlib import Path
 
 import anyio
-from mcp import Client, StdioServerParameters
+from mcp import Client, MCPError, StdioServerParameters
 from mcp.types import CallToolResult, TextContent, Tool
 
 from larkspur.llm import get_llm
@@ -56,10 +57,20 @@ def result_text(result: CallToolResult) -> str:
     return "\n".join(block.text for block in result.content if isinstance(block, TextContent))
 
 
+async def prompt_messages(mcp: Client, name: str, arguments: dict[str, str]) -> list[dict]:
+    """Fetch a ready-made question from the server, in the format the model's chat API expects."""
+    prompt = await mcp.get_prompt(name, arguments)
+    return [{"role": m.role, "content": m.content.text} for m in prompt.messages if isinstance(m.content, TextContent)]
+
+
 async def run_agent(
-    question: str, settings: Settings | None = None, server: StdioServerParameters | None = None
+    question: str,
+    settings: Settings | None = None,
+    server: StdioServerParameters | None = None,
+    prompt: str | None = None,
+    prompt_arguments: dict[str, str] | None = None,
 ) -> str:
-    """Answer one question, calling the server's tools as the model asks for them."""
+    """Answer one question, or one of the server's prompts, calling the tools the model asks for."""
     settings = settings or Settings()
     server = server or load_server()
     llm = get_llm(settings)  # Lab 4: the one place that knows where the model lives
@@ -71,18 +82,24 @@ async def run_agent(
         catalog = ""
         if "list_documents" in allowed:
             catalog = "\n\nDocuments in the data room:\n" + result_text(await mcp.call_tool("list_documents", {}))
-        messages = [
-            {"role": "system", "content": SYSTEM.format(catalog=catalog)},
-            {"role": "user", "content": question},
-        ]
+        messages = [{"role": "system", "content": SYSTEM.format(catalog=catalog)}]
+        if prompt:
+            try:
+                messages += await prompt_messages(mcp, prompt, prompt_arguments or {})
+            except MCPError as error:
+                return f"The server refused the prompt {prompt!r}: {error}"
+        if question:
+            messages.append({"role": "user", "content": question})
 
+        options = {"temperature": 0, "num_predict": settings.agent_max_tokens}
         for step in range(1, settings.agent_max_steps + 1):
-            response = await llm.chat(
-                model=settings.chat_model, messages=messages, tools=tools, options={"temperature": 0}
-            )
+            response = await llm.chat(model=settings.chat_model, messages=messages, tools=tools, options=options)
             messages.append(response.message)
             if not response.message.tool_calls:
-                return response.message.content or ""
+                answer = response.message.content or ""
+                if response.done_reason == "length":  # the model was still writing when it reached the limit
+                    answer += f"\n[cut off after {settings.agent_max_tokens} tokens: ask a narrower question]"
+                return answer
 
             for call in response.message.tool_calls:
                 name, arguments = call.function.name, dict(call.function.arguments)
@@ -101,8 +118,13 @@ async def run_agent(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Ask the Project Larkspur data room a question.")
-    parser.add_argument("question")
+    parser.add_argument("question", nargs="?", default="")
     parser.add_argument("--server", default="larkspur-dataroom", help="a server name from infra/mcp/mcp.json")
+    parser.add_argument("--prompt", help="one of the server's prompts, instead of a question")
+    parser.add_argument("--arg", action="append", default=[], metavar="NAME=VALUE", help="a value for the prompt")
     args = parser.parse_args()
-    answer = anyio.run(run_agent, args.question, None, load_server(args.server))
+    if not args.question and not args.prompt:
+        parser.error("give a question or a --prompt")
+    prompt_arguments = dict(pair.split("=", 1) for pair in args.arg)
+    answer = anyio.run(run_agent, args.question, None, load_server(args.server), args.prompt, prompt_arguments)
     print(f"\n{answer}")

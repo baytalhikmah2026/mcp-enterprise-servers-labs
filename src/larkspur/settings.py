@@ -33,7 +33,8 @@ class Settings(BaseSettings):
     # Lab 8: tools
     max_doc_chars: int = 6000
     notes_dir: Path = Path("var/notes")
-    # Lab 9: the agent
+    # Lab 9: the agent (and since Lab 11, the longest answer it may write, in tokens)
+    agent_max_tokens: int = 400
     agent_max_steps: int = 6
 
 

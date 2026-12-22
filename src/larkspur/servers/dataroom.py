@@ -18,6 +18,7 @@ from pydantic import Field
 
 from larkspur import __version__
 from larkspur.security.paths import OutsideDataRoom, safe_path
+from larkspur.servers.prompts import register_prompts
 from larkspur.settings import Settings
 
 log = logging.getLogger(__name__)
@@ -128,6 +129,8 @@ def build_server(settings: Settings | None = None) -> MCPServer:
         """
         log.info("document_stats: %s on %s", report, document)
         return REPORTS[report](open_document(document))
+
+    register_prompts(mcp, served)
 
     return mcp
 
