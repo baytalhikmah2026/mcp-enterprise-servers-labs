@@ -59,6 +59,11 @@
       "protocolEra": "modern",
       "connectionTimeout": 60000
     },
+    "larkspur-gateway-http": {
+      "type": "streamable-http",
+      "url": "https://localhost:8107/mcp",
+      "protocolEra": "modern"
+    },
     "larkspur-ip-library-http": {
       "type": "streamable-http",
       "url": "https://localhost:8103/mcp",

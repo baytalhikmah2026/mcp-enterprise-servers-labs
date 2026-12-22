@@ -116,6 +116,10 @@ class Settings(BaseSettings):
     plant_news_seconds: float = 1.0  # tell subscribers at most this often
     # Lab 39: answers we keep for a while ("" = keep nothing)
     cache_url: str = "redis://localhost:6380"
+    # Lab 40: the front door: its secret, where the servers behind it are, and how long it waits for each
+    gateway_secret: SecretStr = SecretStr("")
+    lake_url: str = "https://localhost:{port}/mcp"
+    lake_seconds: float = 15
 
 
 if __name__ == "__main__":

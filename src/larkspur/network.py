@@ -3,7 +3,7 @@ from urllib.parse import urlsplit
 
 from larkspur.settings import Settings
 
-PORTS = {"dataroom": 8101, "finance": 8102, "ip-library": 8103, "blobs": 8104, "plant-stream": 8106}
+PORTS = {"dataroom": 8101, "finance": 8102, "ip-library": 8103, "blobs": 8104, "plant-stream": 8106, "gateway": 8107}
 
 
 def for_server(settings: Settings, name: str) -> Settings:
@@ -11,14 +11,15 @@ def for_server(settings: Settings, name: str) -> Settings:
     if name == "dataroom":
         return settings  # its values are the defaults, since Lab 21
     port = PORTS[name]
-    return settings.model_copy(
-        update={
-            "http_port": port,
-            "public_url": f"https://localhost:{port}/mcp",
-            "allowed_hosts": f"localhost:{port},127.0.0.1:{port}",
-            "server_cert": name,
-        }
-    )
+    changes = {
+        "http_port": port,
+        "public_url": f"https://localhost:{port}/mcp",
+        "allowed_hosts": f"localhost:{port},127.0.0.1:{port},{name}:{port}",  # the last one: inside the containers
+        "server_cert": name,
+    }
+    if name == "gateway":  # it calls other servers, too: with its own certificate, and under its own name
+        changes |= {"client_cert": name, "server_client_id": "larkspur-gateway", "server_secret": settings.gateway_secret}
+    return settings.model_copy(update=changes)
 
 
 def scopes_for(settings: Settings, address: str) -> list[str]:
