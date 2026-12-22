@@ -17,6 +17,7 @@ class Decision(BaseModel, frozen=True):
     reasons: tuple[str, ...]
     tools: frozenset[str]  # the tools that this caller may use
     readable: frozenset[str]  # the places that this caller may open
+    decision_id: str = ""  # OPA's own number for it, in its log and in ours
 
 
 NO_JUDGE = Decision(
@@ -39,12 +40,13 @@ class Policy:
         """OPA's own words. A wrong path isn't an error to OPA: it answers 200, and there's no "result" in it."""
         answer = await self.http.post("/v1/data/larkspur/access", json={"input": question})
         answer.raise_for_status()
-        return answer.json()["result"]
+        return answer.json()
 
     async def decide(self, who: CallerContext, tool: str, places: list[str | None]) -> Decision:
         question = {"subject": who.model_dump(mode="json"), "tool": tool, "places": places}
         try:
-            return Decision.model_validate(await self.ask(question))
-        except (httpx2.HTTPError, KeyError, ValueError) as error:  # no answer, no result, or not in the form we know
+            words = await self.ask(question)
+            return Decision.model_validate(words["result"] | {"decision_id": words.get("decision_id", "")})
+        except (httpx2.HTTPError, KeyError, TypeError, ValueError) as error:  # no answer, no result, or not in the form we know
             log.error("no decision from OPA: %s: %s", type(error).__name__, error)
             return NO_JUDGE

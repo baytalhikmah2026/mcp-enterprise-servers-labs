@@ -133,6 +133,8 @@ class Settings(BaseSettings):
     # Lab 44: the judge, and how long we wait for an answer before it counts as a no
     opa_url: str = "http://127.0.0.1:8181"
     opa_seconds: float = 0.5
+    # Lab 45: where the logbooks are
+    audit_dir: Path = Path("var/audit")
 
 
 if __name__ == "__main__":

@@ -25,7 +25,7 @@ def paper_judge(monkeypatch):
     """Everyday tests don't need OPA. tests/test_policy.py makes sure that both judges say the same."""
 
     async def ask(self, question: dict) -> dict:
-        return judge(question, self.folder)
+        return {"result": judge(question, self.folder)}
 
     monkeypatch.setattr(Policy, "ask", ask)
 
@@ -38,6 +38,7 @@ def settings(tmp_path: Path) -> Settings:
         _env_file=None,
         dataroom_dir=tmp_path / "dataroom",
         notes_dir=tmp_path / "notes",
+        audit_dir=tmp_path / "audit",
         notes_key=base64.b64encode(os.urandom(32)).decode(),
         index_pause_seconds=0,
         watch_seconds=0,

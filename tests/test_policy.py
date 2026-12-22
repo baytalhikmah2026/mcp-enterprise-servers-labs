@@ -24,7 +24,7 @@ def test_the_paper_judge_knows_every_case(case):
 @pytest.mark.anyio
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case["note"])
 async def test_opa_and_the_paper_judge_say_the_same(settings, case):
-    real, paper = await real_ask(Policy(settings), case["input"]), judge(case["input"])
+    real, paper = (await real_ask(Policy(settings), case["input"]))["result"], judge(case["input"])
     assert {key: sorted(value) if key != "allow" else value for key, value in real.items() if key in paper} == paper
 
 

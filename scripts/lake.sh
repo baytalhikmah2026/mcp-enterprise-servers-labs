@@ -3,6 +3,7 @@
 # Run from the project folder:  scripts/lake.sh
 set -euo pipefail
 compose() { docker compose -f infra/compose/compose.yaml "$@"; }
+mkdir -p var/notes var/audit
 scripts/systems.sh data vault vector blobs cache
 compose --profile ca --profile auth --profile limits --profile ai up -d --wait
 scripts/certs.sh today

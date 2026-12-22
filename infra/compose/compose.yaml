@@ -46,6 +46,7 @@ x-larkspur: &larkspur
   volumes:
     - ../..:/app:ro
     - ../../var/notes:/app/var/notes
+    - ../../var/audit:/app/var/audit
     - c5-packages:/packages:ro
   env_file: ${HOME}/.config/larkspur/larkspur.env
   environment: &inside # the same settings as always, seen from inside the network
