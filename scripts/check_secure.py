@@ -23,13 +23,12 @@ def report(ok: bool, what: str) -> None:
 
 
 async def turned_away(address: str, **options) -> bool:
-    """True if we never get an answer from this address."""
+    """True if this address hangs up on us, or says 400 without letting us in (that's how a WAF does it)."""
     try:
         async with httpx2.AsyncClient(**options) as http:
-            await http.get(address)
+            return (await http.get(address)).status_code == 400
     except httpx2.TransportError:
         return True
-    return False
 
 
 async def main() -> None:

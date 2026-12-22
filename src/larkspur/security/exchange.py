@@ -11,7 +11,7 @@ async def swap_token(settings: Settings, token: str, scope: str) -> str:
     """Ask Keycloak for a token about the same person, but only for `scope`. The old one never leaves this server."""
     async with httpx2.AsyncClient(timeout=5) as http:
         answer = await http.post(
-            f"{settings.issuer_url}/protocol/openid-connect/token",
+            f"{settings.keycloak_address or settings.issuer_url}/protocol/openid-connect/token",
             auth=(settings.server_client_id, settings.server_secret.get_secret_value()),
             data={
                 "grant_type": TOKEN_EXCHANGE,

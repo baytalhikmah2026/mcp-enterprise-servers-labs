@@ -81,6 +81,9 @@ class Settings(BaseSettings):
     valkey_url: str = "redis://localhost:6379"
     rate_burst: int = 20
     rate_per_second: float = 5
+    # Lab 29: where the server itself reaches Keycloak and the partner, if not at the addresses above
+    keycloak_address: str = ""
+    partner_address: str = ""
 
 
 if __name__ == "__main__":

@@ -20,7 +20,7 @@ class KeycloakVerifier(TokenVerifier):
         self.issuer = settings.issuer_url
         self.audience = audience or settings.public_url
         # Keycloak publishes the public half of its signing keys here. We remember them for 5 minutes.
-        self.keys = jwt.PyJWKClient(f"{self.issuer}/protocol/openid-connect/certs", lifespan=300, timeout=5)
+        self.keys = jwt.PyJWKClient(f"{settings.keycloak_address or self.issuer}/protocol/openid-connect/certs", lifespan=300, timeout=5)
 
     async def verify_token(self, token: str) -> AccessToken | None:
         # Fetching keys can block for a moment, so it happens in a thread and other callers aren't held up.

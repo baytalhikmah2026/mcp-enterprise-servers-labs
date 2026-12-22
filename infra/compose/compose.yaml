@@ -19,6 +19,35 @@ volumes:
   c5-step-ca-data:
     name: c5-step-ca-data
 
+  # Python packages for our own services, and the WAF's copies of its certificates (Lab 29).
+  c5-packages:
+    name: c5-packages
+  c5-waf-certs:
+    name: c5-waf-certs
+
+# What our own Python services have in common.
+x-larkspur: &larkspur
+  image: ghcr.io/astral-sh/uv:0.14.0-python3.14-trixie-slim
+  working_dir: /app
+  user: "1000:1000" # the first user on most Linux systems: you
+  networks: [c5-internal]
+  volumes:
+    - ../..:/app:ro
+    - ../../var/notes:/app/var/notes
+    - c5-packages:/packages:ro
+  env_file: ${HOME}/.config/larkspur/larkspur.env
+  environment: &inside # the same settings as always, seen from inside the network
+    PATH: /packages/bin:/usr/bin:/bin
+    PYTHONDONTWRITEBYTECODE: "1"
+    LARKSPUR_HTTP_HOST: 0.0.0.0
+    LARKSPUR_KEYCLOAK_ADDRESS: http://keycloak:8080/realms/orrinmoor
+    LARKSPUR_PARTNER_ADDRESS: http://partner-api:8190
+    LARKSPUR_VALKEY_URL: redis://valkey:6379
+  depends_on:
+    prepare:
+      condition: service_completed_successfully
+  restart: unless-stopped
+
 services:
   # The local AI model server (profile "ai").
   ollama:
@@ -94,6 +123,77 @@ services:
     healthcheck:
       test: [CMD, valkey-cli, ping]
       interval: 5s
+    restart: unless-stopped
+
+  # Runs before the three services below, and stops again. The only one of them that may reach the internet.
+  prepare:
+    image: ghcr.io/astral-sh/uv:0.14.0-python3.14-trixie-slim
+    profiles: [waf]
+    networks: [c5-edge]
+    working_dir: /app
+    environment:
+      UV_PROJECT_ENVIRONMENT: /packages
+    volumes:
+      - ../..:/app:ro
+      - c5-packages:/packages
+      - c5-waf-certs:/waf
+    command: # the packages from uv.lock, and certificates that only the WAF's user (101) may read
+      - sh
+      - -c
+      - >-
+        uv sync --frozen --no-dev --no-cache --compile-bytecode &&
+        cd infra/certs/out && install -o 101 -m 400 waf.crt waf.key ca.crt chain.crl /waf/
+
+  # The data room itself (profile "waf"). It has no port on your machine: the only way in is through the WAF.
+  dataroom:
+    <<: *larkspur
+    container_name: c5-dataroom
+    profiles: [waf]
+    command: larkspur-dataroom-http
+    healthcheck:
+      test: [CMD, python, -c, "import socket; socket.create_connection(('localhost', 8101), 2)"]
+      interval: 5s
+
+  # RegisterLink, the partner's stand-in from Lab 25 (profile "waf").
+  partner-api:
+    <<: *larkspur
+    container_name: c5-partner-api
+    profiles: [waf]
+    command: larkspur-partner-api
+
+  # The guard at the gate (profile "waf"): reads every request before the data room does.
+  waf:
+    image: owasp/modsecurity-crs:4.31.0-nginx-202612200312
+    container_name: c5-waf
+    profiles: [waf]
+    networks: [c5-edge, c5-internal]
+    ports:
+      - "127.0.0.1:8101:8443"
+    environment:
+      MODSEC_RULE_ENGINE: ${WAF_MODE:-On} # On blocks; DetectionOnly watches and writes it down
+      # Towards the caller: our certificate, and theirs is checked against the CA and its revocation lists
+      SSL_CERT_FILE: /etc/larkspur/waf.crt
+      SSL_CERT_KEY_FILE: /etc/larkspur/waf.key
+      SSL_VERIFY: "on"
+      SSL_CLIENT_CA_CERT_FILE: /etc/larkspur/ca.crt
+      SSL_CLIENT_CA_REVOCATION_FILE: /etc/larkspur/chain.crl
+      SSL_OCSP_STAPLING: "off"
+      # Towards the data room: mutual TLS once more
+      BACKEND: https://dataroom:8101
+      PROXY_HOST_HEADER: $$http_host
+      PROXY_SSL: "on"
+      PROXY_SSL_VERIFY: "on"
+      PROXY_SSL_CA_CERT_FILE: /etc/larkspur/ca.crt
+      PROXY_SSL_CERT_FILE: /etc/larkspur/waf.crt
+      PROXY_SSL_CERT_KEY_FILE: /etc/larkspur/waf.key
+    volumes:
+      - c5-waf-certs:/etc/larkspur:ro
+      - ../waf/before-crs.conf:/etc/modsecurity.d/owasp-crs/rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf:ro
+    depends_on:
+      dataroom:
+        condition: service_healthy
+    healthcheck:
+      interval: 5s # the image brings the check itself
     restart: unless-stopped
 
   # One-off check (profile "check"): proves the internal network has no way out.

@@ -294,7 +294,7 @@ def build_server(settings: Settings | None = None, verifier: TokenVerifier | Non
             raise ToolError("RegisterLink wants to know who is asking; use the data room's network address")
         try:
             token = await swap_token(settings, who.token, "partner:read")
-            async with httpx2.AsyncClient(base_url=settings.partner_url, timeout=5) as partner:
+            async with httpx2.AsyncClient(base_url=settings.partner_address or settings.partner_url, timeout=5) as partner:
                 answer = await partner.get(f"/filings/{company}", headers={"Authorization": f"Bearer {token}"})
                 answer.raise_for_status()
         except httpx2.HTTPError as error:
