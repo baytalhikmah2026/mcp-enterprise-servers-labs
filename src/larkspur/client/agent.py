@@ -57,6 +57,11 @@ def result_text(result: CallToolResult) -> str:
     return "\n".join(block.text for block in result.content if isinstance(block, TextContent))
 
 
+def offered(tool: str, agent_tools: str) -> bool:
+    """May the model see this tool? The person who runs the agent decides, not the server."""
+    return agent_tools == "all" or tool in agent_tools.split(",")
+
+
 async def prompt_messages(mcp: Client, name: str, arguments: dict[str, str]) -> list[dict]:
     """Fetch a ready-made question from the server, in the format the model's chat API expects."""
     prompt = await mcp.get_prompt(name, arguments)
@@ -75,7 +80,9 @@ async def run_agent(
     server = server or load_server()
     llm = get_llm(settings)  # Lab 4: the one place that knows where the model lives
     async with connect(server) as mcp:
-        listed = (await mcp.list_tools()).tools
+        listed = [t for t in (await mcp.list_tools()).tools if offered(t.name, settings.agent_tools)]
+        if not listed:
+            return "None of this server's tools are on the agent's list (LARKSPUR_AGENT_TOOLS). Try --tools all."
         allowed = {t.name for t in listed}
         tools = to_ollama_tools(listed)
         # Small models guess document names; giving them the list up front saves a wasted step.
@@ -122,9 +129,11 @@ def main() -> None:
     parser.add_argument("--server", default="larkspur-dataroom", help="a server name from infra/mcp/mcp.json")
     parser.add_argument("--prompt", help="one of the server's prompts, instead of a question")
     parser.add_argument("--arg", action="append", default=[], metavar="NAME=VALUE", help="a value for the prompt")
+    parser.add_argument("--tools", help="tool names separated by commas, or all (default: LARKSPUR_AGENT_TOOLS)")
     args = parser.parse_args()
     if not args.question and not args.prompt:
         parser.error("give a question or a --prompt")
     prompt_arguments = dict(pair.split("=", 1) for pair in args.arg)
-    answer = anyio.run(run_agent, args.question, None, load_server(args.server), args.prompt, prompt_arguments)
+    settings = Settings(agent_tools=args.tools) if args.tools else Settings()
+    answer = anyio.run(run_agent, args.question, settings, load_server(args.server), args.prompt, prompt_arguments)
     print(f"\n{answer}")

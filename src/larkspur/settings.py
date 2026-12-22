@@ -36,9 +36,13 @@ class Settings(BaseSettings):
     # Lab 9: the agent (and since Lab 11, the longest answer it may write, in tokens)
     agent_max_tokens: int = 400
     agent_max_steps: int = 6
+    # Lab 14: long jobs, and the tools the agent offers its model
+    index_pause_seconds: float = 1.0
+    job_ttl_seconds: float = 900
+    agent_tools: str = "list_documents,read_document,document_stats,key_figures"
 
 
 if __name__ == "__main__":
     settings = Settings()
     for name, value in settings.model_dump().items():
-        print(f"{name:<14} {value!r}")
+        print(f"{name:<20} {value!r}")

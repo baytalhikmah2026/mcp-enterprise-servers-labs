@@ -7,16 +7,19 @@ Run:  uv run larkspur-dataroom
 """
 import logging
 import re
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
 
 from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.mcpserver.resources import FileResource
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from larkspur import __version__
+from larkspur.jobs import JobRegistry, JobStatus, index_documents
 from larkspur.schemas import Company, DocumentName, KeyFigures
 from larkspur.security.paths import OutsideDataRoom, safe_path
 from larkspur.servers.catalogue import register_catalogue
@@ -50,11 +53,19 @@ def build_server(settings: Settings | None = None) -> MCPServer:
     """Create the server and register everything it offers."""
     settings = settings or Settings()
     room = settings.dataroom_dir.resolve()
+    jobs = JobRegistry(settings.job_ttl_seconds)
+
+    @asynccontextmanager
+    async def lifespan(server: MCPServer):
+        """From the moment the server starts until it stops, jobs can run in the background."""
+        async with jobs.running():
+            yield
 
     mcp = MCPServer(
         "larkspur-dataroom",
         version=__version__,
         instructions="Orrinmoor Advisory's data room for Project Larkspur. Synthetic data only.",
+        lifespan=lifespan,
     )
 
     # Every Markdown document becomes a resource: dataroom://<company>/<section>/<document>
@@ -146,6 +157,30 @@ def build_server(settings: Settings | None = None) -> MCPServer:
             raise ToolError(f"the figures in {source} are not usable; ask the document's owner to check them") from None
         log.info("key_figures: %s, %d figures", company, len(result.figures))
         return result
+
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    async def index_room(ctx: Context) -> str:
+        """Index every document and wait until it is done. Reports progress after each document."""
+        return await index_documents(served, open_document, settings.index_pause_seconds, ctx.report_progress)
+
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    async def start_indexing() -> JobStatus:
+        """Start indexing in the background and return a ticket at once. Ask job_status how it is going."""
+
+        async def work(report) -> str:
+            return await index_documents(served, open_document, settings.index_pause_seconds, report)
+
+        job = jobs.start(work)
+        log.info("start_indexing: job %s", job.job_id)
+        return job
+
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    async def job_status(job_id: str) -> JobStatus:
+        """How a background job is going. A finished job's ticket is kept for 15 minutes."""
+        job = jobs.get(job_id)
+        if job is None:
+            raise ToolError("no job with that ticket; it may have expired. Start a new one with start_indexing")
+        return job
 
     register_prompts(mcp, served)
     register_catalogue(mcp, served, open_document)
