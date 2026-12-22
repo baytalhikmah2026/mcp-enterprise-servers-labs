@@ -1,0 +1,55 @@
+# What we use the assistant for. People fill this in, and a lawyer reads it. No program decides what the law says.
+# kind: "not on the list" (of high-risk uses, Annex III), "ask a lawyer", or "forbidden" (Article 5)
+
+[[uses]]
+name = "Read and compare documents of the deal"
+used_by = "deal team"
+kind = "not on the list"
+law = "Annex III doesn't name it"
+allowed = true
+in_charge = "Maren Achterberg"
+can_stop_it = "scripts/policy.sh pause"
+
+[[uses]]
+name = "Find customers who received a recalled batch"
+used_by = "clean team"
+kind = "not on the list"
+law = "Annex III doesn't name it; personal data, so the GDPR counts"
+allowed = true
+in_charge = "Tobias Reyes"
+can_stop_it = "scripts/policy.sh pause"
+
+[[uses]]
+name = "Suggest who keeps their job after the merger"
+used_by = "asked for by a board member"
+kind = "ask a lawyer"
+law = "Annex III, point 4: work and employment"
+allowed = false
+in_charge = "Tobias Reyes"
+can_stop_it = "it never started"
+
+[[uses]]
+name = "Read the mood of staff in video calls"
+used_by = "asked for by a supplier"
+kind = "forbidden"
+law = "Article 5(1)(f): emotions at work"
+allowed = false
+in_charge = "Tobias Reyes"
+can_stop_it = "it never started"
+
+# Dates from the AI Act, as changed in July 2026. Read on 23 December 2026: check them again before you rely on them.
+[[days]]
+day = 2025-02-02
+what = "Forbidden uses (Article 5), and people who use AI get to know it well enough (Article 4)"
+
+[[days]]
+day = 2026-08-02
+what = "Most rules, and people must know that they are talking to an AI (Article 50)"
+
+[[days]]
+day = 2027-12-02
+what = "High-risk uses from Annex III: logs, human oversight, technical papers"
+
+[[days]]
+day = 2028-08-02
+what = "High-risk AI inside products, such as medical devices (Annex I)"

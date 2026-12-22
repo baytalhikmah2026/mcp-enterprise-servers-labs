@@ -135,6 +135,8 @@ class Settings(BaseSettings):
     opa_seconds: float = 0.5
     # Lab 45: where the logbooks are
     audit_dir: Path = Path("var/audit")
+    # Lab 47: the register of uses, and the seals of the logbooks
+    compliance_dir: Path = Path("compliance")
 
 
 if __name__ == "__main__":

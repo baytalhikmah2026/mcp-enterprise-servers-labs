@@ -7,6 +7,7 @@ package larkspur.access
 default allow := false
 
 allow if {
+	data.paused == "" # somebody can stop everything: scripts/policy.sh pause "why"
 	count(roles) > 0
 	purpose_fits
 	tool_fits
@@ -70,6 +71,8 @@ people := "show" if {
 } else := "hide"
 
 # Why not? For people. The decision above never looks at these sentences.
+reasons contains sprintf("the assistant is stopped: %s", [data.paused]) if data.paused != ""
+
 reasons contains "nobody has given you a role here" if count(roles) == 0
 
 reasons contains "your role doesn't include this tool" if {

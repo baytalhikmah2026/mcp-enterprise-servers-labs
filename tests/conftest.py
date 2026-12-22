@@ -34,11 +34,14 @@ def paper_judge(monkeypatch):
 def settings(tmp_path: Path) -> Settings:
     """Settings that point at a throw-away copy, never at your real data room, notes or .env file."""
     shutil.copytree("dataroom", tmp_path / "dataroom")
+    (tmp_path / "compliance").mkdir()
+    shutil.copy("compliance/ai-uses.toml", tmp_path / "compliance")
     return Settings(
         _env_file=None,
         dataroom_dir=tmp_path / "dataroom",
         notes_dir=tmp_path / "notes",
         audit_dir=tmp_path / "audit",
+        compliance_dir=tmp_path / "compliance",
         notes_key=base64.b64encode(os.urandom(32)).decode(),
         index_pause_seconds=0,
         watch_seconds=0,

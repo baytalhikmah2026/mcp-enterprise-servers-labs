@@ -11,6 +11,7 @@ dependencies = [
     "en-core-web-sm",
     "httpx2==2.18.1",
     "hvac==2.4.0",
+    "jinja2==3.1.6",
     "mcp[cli]==2.4.0",
     "neo4j==6.4.1",
     "ollama==0.6.5",
@@ -43,6 +44,7 @@ larkspur-blobs = "larkspur.servers.blobs:main"
 larkspur-ip-library = "larkspur.servers.ip_library:main"
 larkspur-finance = "larkspur.servers.finance:main"
 larkspur-partner-api = "larkspur.mock.partner_api:main"
+larkspur-governance = "larkspur.governance:main"
 larkspur-agent = "larkspur.client.agent:main"
 
 [build-system]

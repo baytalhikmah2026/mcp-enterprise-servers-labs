@@ -9,57 +9,27 @@ import argparse
 import json
 import sys
 from datetime import UTC, datetime
-from pathlib import Path
 
-from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import (
-    Encoding, NoEncryption, PrivateFormat, PublicFormat, load_pem_private_key, load_pem_public_key,
+    Encoding, NoEncryption, PrivateFormat, PublicFormat, load_pem_private_key,
 )
 
+from larkspur.compliance import look_at_the_books, message
 from larkspur.security.audit import read_book
 from larkspur.settings import SECRETS_FILE, Settings
 
-BOOKS = Settings().audit_dir
+SETTINGS = Settings()
+BOOKS = SETTINGS.audit_dir
 KEY = SECRETS_FILE.with_name("audit-seal.pem")  # secret, so outside the project
-PUBLIC_KEY, SEALS = Path("compliance/audit-seal.pub"), Path("compliance/seals.jsonl")  # both go into Git
-
-
-def message(seal: dict) -> bytes:
-    return json.dumps([seal["book"], seal["seq"], seal["hash"], seal["at"]]).encode()
-
-
-def seals() -> list[dict]:
-    return [json.loads(line) for line in SEALS.read_text().splitlines()] if SEALS.exists() else []
-
-
-def check(path: Path) -> tuple[int, str | None]:
-    """How many lines are fine, and what is wrong, if anything."""
-    hashes = {0: ""}
-    try:
-        for line in read_book(path):
-            hashes[line["seq"]] = line["hash"]
-    except ValueError as error:
-        return len(hashes) - 1, str(error)
-    for seal in (one for one in seals() if one["book"] == path.stem):
-        try:
-            load_pem_public_key(PUBLIC_KEY.read_bytes()).verify(bytes.fromhex(seal["signature"]), message(seal))
-        except InvalidSignature:
-            return len(hashes) - 1, f"the seal of {seal['at']} isn't ours"
-        if seal["seq"] not in hashes:
-            return len(hashes) - 1, f"the seal of {seal['at']} saw {seal['seq']} lines; some are missing at the end"
-        if hashes[seal["seq"]] != seal["hash"]:
-            return len(hashes) - 1, f"the seal of {seal['at']} knows another line {seal['seq']}; this book was rewritten"
-    return len(hashes) - 1, None
+PUBLIC_KEY, SEALS = (SETTINGS.compliance_dir / name for name in ("audit-seal.pub", "seals.jsonl"))  # both go into Git
 
 
 def verify() -> bool:
-    problems = {path.stem: check(path) for path in sorted(BOOKS.glob("*.jsonl"))}
-    for missing in {seal["book"] for seal in seals()} - set(problems):
-        problems[missing] = (0, "this book has a seal, but it is gone")
-    for name, (lines, problem) in problems.items():
-        print(f"{name:<18} {lines:>5} lines  {'PROBLEM: ' + problem if problem else 'ok'}")
-    return not any(problem for _, problem in problems.values())
+    books = look_at_the_books(SETTINGS).books
+    for book in books:
+        print(f"{book.name:<18} {book.lines:>5} lines  {'PROBLEM: ' + book.problem if book.problem else 'ok'}")
+    return not any(book.problem for book in books)
 
 
 def seal() -> None:

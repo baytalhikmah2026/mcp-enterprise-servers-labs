@@ -10,6 +10,8 @@ def judge(question: dict, folder: Path = Path("policies")) -> dict:
     """The same answer that policies/access.rego gives."""
     table = json.loads((folder / "data.json").read_text(encoding="utf-8"))
     who, reasons = question["subject"], []
+    if paused := json.loads((folder / "pause.json").read_text(encoding="utf-8"))["paused"]:
+        reasons.append(f"the assistant is stopped: {paused}")
     roles = set(who["roles"]) & set(table["groups"]["everyone"])
     tools = {tool for tool, group in table["tools"].items() if roles & set(table["groups"][group])}
     cleared = not who["purpose"] or who["purpose"] in who["cleared_for"]

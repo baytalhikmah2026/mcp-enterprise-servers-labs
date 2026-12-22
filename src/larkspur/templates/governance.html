@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Project Larkspur: governance</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; color: #1c2733; background: #f5f3ee; max-width: 1080px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 26px; margin: 0 0 16px; } h2 { font-size: 18px; margin: 0 0 10px; }
+  .state { padding: 14px 18px; border-radius: 10px; font-weight: 600; color: #fff; background: #1f6f4a; }
+  .state.stop { background: #a3312a; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 16px 0; }
+  .card, section { background: #fff; border: 1px solid #ddd7ca; border-radius: 10px; padding: 14px 18px; }
+  .card b { display: block; font-size: 30px; line-height: 1.2; }
+  section { margin: 16px 0; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 10px 7px 0; border-top: 1px solid #ece7dc; vertical-align: top; }
+  th { border: 0; color: #5d6875; font-weight: 600; }
+  .bad { color: #a3312a; font-weight: 600; } .good { color: #1f6f4a; font-weight: 600; }
+  footer { color: #5d6875; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>Project Larkspur: what our AI assistant does</h1>
+{% if paused %}
+<p class="state stop">Stopped: {{ paused }}</p>
+{% else %}
+<p class="state">Working. Tobias Reyes and Maren Achterberg can stop it at any time.</p>
+{% endif %}
+
+<div class="cards">
+  <div class="card"><b>{{ facts.decisions }}</b>requests decided</div>
+  <div class="card"><b>{{ facts.refused }}</b>of them refused</div>
+  <div class="card"><b>{{ facts.people["show"] }}</b>answers that could show names</div>
+  <div class="card"><b class="{{ 'good' if facts.complete else 'bad' }}">{{ "complete" if facts.complete else "look!" }}</b>the logbooks</div>
+</div>
+
+<section>
+<h2>What we use it for</h2>
+<table>
+<tr><th>Use</th><th>By</th><th>AI Act</th><th>Allowed here</th><th>In charge</th></tr>
+{% for use in laws.uses %}
+<tr><td>{{ use.name }}</td><td>{{ use.used_by }}</td><td>{{ use.kind }}<br><small>{{ use.law }}</small></td>
+<td class="{{ 'good' if use.allowed else 'bad' }}">{{ "yes" if use.allowed else "no" }}</td>
+<td>{{ use.in_charge }}<br><small>{{ use.can_stop_it }}</small></td></tr>
+{% endfor %}
+</table>
+</section>
+
+<section>
+<h2>The last refusals</h2>
+<table>
+<tr><th>When (UTC)</th><th>Who</th><th>What</th><th>Why not</th></tr>
+{% for one in facts.last_refusals %}
+<tr><td>{{ one.ts[:16].replace("T", " ") }}</td><td>{{ one.user }}</td><td>{{ one.what }}</td><td>{{ one.reason }}</td></tr>
+{% else %}
+<tr><td colspan="4">None so far.</td></tr>
+{% endfor %}
+</table>
+</section>
+
+<section>
+<h2>The logbooks (Article 12)</h2>
+<table>
+<tr><th>Book</th><th>Lines</th><th>Last seal</th><th>Check</th></tr>
+{% for book in facts.books %}
+<tr><td>{{ book.name }}</td><td>{{ book.lines }}</td><td>{{ book.sealed[:16].replace("T", " ") or "not yet" }}</td>
+<td class="{{ 'bad' if book.problem else 'good' }}">{{ book.problem or "every line fits" }}</td></tr>
+{% endfor %}
+</table>
+</section>
+
+<section>
+<h2>Dates in the law</h2>
+<table>
+{% for one in laws.days %}
+<tr><td>{{ one.day }}</td><td>{{ one.what }}</td><td>{{ "in force" if one.away <= 0 else "in %d days" % one.away }}</td></tr>
+{% endfor %}
+</table>
+</section>
+<footer>The numbers are counted from the logbooks. The register is written by people. This page is no legal advice.</footer>
+</body>
+</html>
