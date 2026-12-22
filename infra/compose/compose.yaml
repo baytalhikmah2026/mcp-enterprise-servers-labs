@@ -397,3 +397,17 @@ services:
       interval: 5s
       start_period: 40s
     restart: unless-stopped
+
+  # The shelf (profile "cache"): answers we can always fetch again. A Valkey of its own, because it may throw things away.
+  valkey-cache:
+    image: valkey/valkey:9.2.2
+    container_name: c5-valkey-cache
+    profiles: [cache]
+    command: valkey-server --save "" --maxmemory 128mb --maxmemory-policy allkeys-lfu
+    networks: [c5-edge, c5-internal]
+    ports:
+      - "127.0.0.1:6380:6379"
+    healthcheck:
+      test: [CMD, valkey-cli, ping]
+      interval: 5s
+    restart: unless-stopped

@@ -114,6 +114,8 @@ class Settings(BaseSettings):
     # Lab 37: news from the plants
     kafka_address: str = "localhost:9092"
     plant_news_seconds: float = 1.0  # tell subscribers at most this often
+    # Lab 39: answers we keep for a while ("" = keep nothing)
+    cache_url: str = "redis://localhost:6380"
 
 
 if __name__ == "__main__":

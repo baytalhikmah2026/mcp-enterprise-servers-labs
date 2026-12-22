@@ -3,4 +3,5 @@ from prometheus_client import Counter, Histogram
 
 # Made once per program, never inside build_server(): the same name can't be registered twice.
 TOOL_CALLS = Counter("larkspur_tool_calls", "Tool calls, by tool and by how they ended", ["tool", "outcome"])
+CACHE_REQUESTS = Counter("larkspur_cache_requests", "Looks at the shelf, by server and result", ["server", "result"])
 TOOL_LATENCY = Histogram("larkspur_tool_latency_seconds", "How long tool calls took", ["tool"])

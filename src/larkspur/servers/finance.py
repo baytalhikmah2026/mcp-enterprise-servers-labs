@@ -12,11 +12,13 @@ from typing import Annotated, Literal
 import psycopg
 from mcp.server import MCPServer
 from mcp.server.auth.provider import TokenVerifier
+from mcp.server.caching import CacheHint
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
 
 from larkspur import __version__
+from larkspur.cache import HOUR, MINUTE, Cache
 from larkspur.logs import setup_logging
 from larkspur.middleware import record_requests
 from larkspur.schemas import Company
@@ -78,6 +80,7 @@ def build_server(
     """Create the server. Tests bring their own store and need no database."""
     settings = settings or Settings()
     store = store or FinanceStore(settings)
+    cache = Cache(settings, "finance")
 
     @asynccontextmanager
     async def lifespan(server: MCPServer):
@@ -93,6 +96,10 @@ def build_server(
         log_level=None,
         token_verifier=verifier,
         auth=token_rules(settings, "finance:read") if verifier else None,
+        cache_hints={  # for the other shelf, the one at the client's
+            "tools/list": CacheHint(ttl_ms=5 * MINUTE * 1000, scope="public"),  # the same for everybody
+            "resources/read": CacheHint(ttl_ms=10_000),  # private, unless we say otherwise
+        },
     )
 
     @mcp.resource("finance://schema", name="schema", title="Tables of the finance database", mime_type="text/plain")
@@ -100,7 +107,7 @@ def build_server(
         """Which tables and columns there are, and what they mean."""
         lines, table = [], ""
         async with database():
-            for row in await store.tables():
+            for row in await cache.cached("everyone", "tables", seconds=HOUR, fetch=store.tables):
                 if row["table_name"] != table:
                     table = row["table_name"]
                     lines.append(f"\n{table}: {row['about_table'] or ''}")
@@ -112,7 +119,10 @@ def build_server(
     async def quarterly_figures(company: Company, item: Item) -> list[Quarter]:
         """How one figure of a company developed over the last four quarters, oldest first."""
         async with database():
-            found = await store.figures(caller_side(settings), company, item)
+            side = caller_side(settings)
+            found = await cache.cached(
+                side, "figures", company, item, seconds=10 * MINUTE, fetch=lambda: store.figures(side, company, item)
+            )
         log.info("quarterly_figures: %s, %s: %d rows", company, item, len(found))
         return [Quarter(**row) for row in found]
 
@@ -120,7 +130,8 @@ def build_server(
     async def batch_report(batch: Batch) -> BatchReport:
         """One batch of pump parts: its supplier, its status, and every customer who received pumps built with it."""
         async with database():
-            found = await store.batch(caller_side(settings), batch)
+            side = caller_side(settings)
+            found = await cache.cached(side, "batch", batch, seconds=MINUTE, fetch=lambda: store.batch(side, batch))
         if found is None:
             raise ToolError(f"there is no batch {batch}")
         log.info("batch_report: %s: %d deliveries", batch, len(found["deliveries"]))

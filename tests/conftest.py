@@ -29,6 +29,7 @@ def settings(tmp_path: Path) -> Settings:
         index_pause_seconds=0,
         watch_seconds=0,
         valkey_url="",
+        cache_url="",
     )
 
 
