@@ -20,6 +20,11 @@ DELIVERIES = """
     SELECT batch, customer, country, pumps, delivered_on FROM finance.deliveries
     WHERE batch = %s ORDER BY delivered_on
 """
+BATCHES = "SELECT batch, part, supplier, plant, status FROM finance.batches WHERE side = %s ORDER BY batch"
+DELIVERIES_OF_MANY = """
+    SELECT batch, customer, country, pumps, delivered_on FROM finance.deliveries
+    WHERE batch = ANY(%s) ORDER BY delivered_on
+"""
 CUSTOMER = """
     SELECT batch, customer, country, pumps, delivered_on FROM finance.deliveries
     WHERE strpos(lower(customer), lower(%s)) > 0 ORDER BY delivered_on
@@ -63,7 +68,7 @@ class FinanceStore:
     async def __aexit__(self, *_) -> None:
         await self.pool.close()
 
-    async def rows(self, side: str, question: str, *values: str) -> list[dict]:
+    async def rows(self, side: str, question: str, *values: str | list[str]) -> list[dict]:
         """Run one of the questions above for a caller on this side. The values travel next to the SQL, never inside it."""
         try:
             return await self.ask(side, question, values)
@@ -77,7 +82,7 @@ class FinanceStore:
         self.logins.forget()
         await self.pool.drain()
 
-    async def ask(self, side: str, question: str, values: tuple[str, ...]) -> list[dict]:
+    async def ask(self, side: str, question: str, values: tuple) -> list[dict]:
         async with self.pool.connection() as connection:  # one transaction
             # "true" means: only until this transaction ends. The next caller on this connection starts with nothing.
             await connection.execute("SELECT set_config('app.side', %s, true)", (side,))
@@ -91,6 +96,13 @@ class FinanceStore:
         """One batch of parts, and who received pumps built with it."""
         found = await self.rows(side, BATCH, batch)
         return found[0] | {"deliveries": await self.rows(side, DELIVERIES, batch)} if found else None
+
+    async def batches(self, side: str, company: str) -> list[dict]:
+        return await self.rows(side, BATCHES, company)
+
+    async def deliveries_of(self, side: str, batches: list[str]) -> list[dict]:
+        """The deliveries of several batches, with a single question to the database."""
+        return await self.rows(side, DELIVERIES_OF_MANY, batches)
 
     async def customer(self, side: str, name: str) -> list[dict]:
         return await self.rows(side, CUSTOMER, name)

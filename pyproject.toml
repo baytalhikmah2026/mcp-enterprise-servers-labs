@@ -23,6 +23,7 @@ dependencies = [
     "pymilvus==3.0.5",
     "redis==8.2.1",
     "starlette==1.11.2",
+    "strawberry-graphql==0.348.0",
     "uvicorn==0.58.0",
     "websockets==17.4",
 ]
@@ -31,6 +32,7 @@ dependencies = [
 larkspur-dataroom = "larkspur.servers.dataroom:main"
 larkspur-dataroom-http = "larkspur.servers.http:main"
 larkspur-http = "larkspur.servers.http:choose"
+larkspur-overview = "larkspur.servers.overview:main"
 larkspur-plant-stream = "larkspur.servers.plant_stream:main"
 larkspur-graph = "larkspur.servers.graph:main"
 larkspur-blobs = "larkspur.servers.blobs:main"
