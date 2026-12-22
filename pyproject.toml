@@ -7,6 +7,7 @@ requires-python = ">=3.14,<3.15"
 dependencies = [
     "cryptography==50.0.2",
     "httpx2==2.18.1",
+    "hvac==2.4.0",
     "mcp[cli]==2.4.0",
     "ollama==0.6.5",
     "prometheus-client==0.27.0",

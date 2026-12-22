@@ -1,9 +1,15 @@
 """The finance database, asked through fixed questions. The AI chooses the values, never the SQL."""
+import logging
+
+import psycopg
 from psycopg.conninfo import make_conninfo
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
+from larkspur.security.vault import DatabaseLogins
 from larkspur.settings import Settings
+
+log = logging.getLogger(__name__)
 
 FIGURES = """
     SELECT period, amount, currency FROM finance.figures
@@ -33,15 +39,22 @@ class FinanceStore:
     """A few open connections to Postgres, shared by all callers."""
 
     def __init__(self, settings: Settings) -> None:
-        password = settings.finance_password.get_secret_value()
+        self.address = settings.postgres_url
+        self.logins = DatabaseLogins(settings)
         self.pool = AsyncConnectionPool(
-            make_conninfo(settings.postgres_url, password=password, options=LIMITS),
+            self.sign_in,  # a function: the pool calls it for every new connection
             open=False,  # the server opens it when it starts
             min_size=1,
             max_size=5,
             timeout=5,  # how long a caller waits for a free connection
+            max_lifetime=480,  # seconds: older than that, and it's replaced when it comes back
             kwargs={"row_factory": dict_row},
         )
+
+    async def sign_in(self) -> str:
+        """Where the database is, and today's name and password for it."""
+        user, password = await self.logins.current()
+        return make_conninfo(self.address, user=user, password=password, options=LIMITS)
 
     async def __aenter__(self) -> "FinanceStore":
         await self.pool.open()
@@ -52,6 +65,19 @@ class FinanceStore:
 
     async def rows(self, question: str, *values: str) -> list[dict]:
         """Run one of the questions above. The values travel next to the SQL, never inside it."""
+        try:
+            return await self.ask(question, values)
+        except psycopg.errors.InsufficientPrivilege:  # our login has ended
+            await self.sign_in_again()
+            return await self.ask(question, values)
+
+    async def sign_in_again(self) -> None:
+        """Get a new login, and replace every open connection."""
+        log.warning("the database login doesn't count any more; asking for a new one")
+        self.logins.forget()
+        await self.pool.drain()
+
+    async def ask(self, question: str, values: tuple[str, ...]) -> list[dict]:
         async with self.pool.connection() as connection:
             answer = await connection.execute(question, values or None)
             return await answer.fetchall()
@@ -68,4 +94,8 @@ class FinanceStore:
         return await self.rows(CUSTOMER, name)
 
     async def tables(self) -> list[dict]:
-        return await self.rows(TABLES)
+        found = await self.rows(TABLES)
+        if not found:  # a login that has ended sees no tables, and gets no error either
+            await self.sign_in_again()
+            found = await self.rows(TABLES)
+        return found

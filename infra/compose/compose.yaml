@@ -219,6 +219,24 @@ services:
       interval: 5s
     restart: unless-stopped
 
+  # The vault (profile "vault"). Dev mode: for learning only. It keeps everything in memory and forgets it when it stops.
+  vault:
+    image: hashicorp/vault:2.2.2
+    container_name: c5-vault
+    profiles: [vault]
+    networks: [c5-edge, c5-internal]
+    ports:
+      - "127.0.0.1:8200:8200"
+    environment:
+      VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+      VAULT_ADDR: http://127.0.0.1:8200
+    env_file: ${HOME}/.config/larkspur/vault-root.env # the administrator's token
+    mem_limit: 256m
+    healthcheck:
+      test: [CMD, vault, status]
+      interval: 5s
+    restart: unless-stopped
+
   # One-off check (profile "check"): proves the internal network has no way out.
   airgap-check:
     image: python:3.14-slim-trixie

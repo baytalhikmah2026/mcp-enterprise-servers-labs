@@ -4,7 +4,8 @@ Values come from, in this order (a later source wins):
   1. the defaults below
   2. .env in the project folder (optional, never committed)
   3. ~/.config/larkspur/larkspur.env (secrets, outside the repository)
-  4. real environment variables
+  4. ~/.config/larkspur/vault.env (the way into the vault, new every day)
+  5. real environment variables
 
 Show the current settings:  uv run python -m larkspur.settings
 """
@@ -14,6 +15,7 @@ from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SECRETS_FILE = Path.home() / ".config" / "larkspur" / "larkspur.env"
+VAULT_FILE = SECRETS_FILE.with_name("vault.env")
 
 
 def comma_list(text: str) -> list[str]:
@@ -24,7 +26,7 @@ def comma_list(text: str) -> list[str]:
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="LARKSPUR_",
-        env_file=(".env", SECRETS_FILE),
+        env_file=(".env", SECRETS_FILE, VAULT_FILE),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -85,8 +87,11 @@ class Settings(BaseSettings):
     keycloak_address: str = ""
     partner_address: str = ""
     # Lab 31: the finance database
-    postgres_url: str = "postgresql://finance_app@localhost:5432/larkspur"
-    finance_password: SecretStr = SecretStr("")
+    postgres_url: str = "postgresql://localhost:5432/larkspur"
+    # Lab 32: the vault that makes the logins for it. scripts/vault_setup.sh writes the last two.
+    vault_address: str = "http://localhost:8200"
+    vault_role_id: str = ""
+    vault_secret_id: SecretStr = SecretStr("")
 
 
 if __name__ == "__main__":

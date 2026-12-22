@@ -42,7 +42,3 @@ COMMENT ON COLUMN finance.deliveries.side IS 'whose secret this row is: quillon,
 CREATE ROLE finance_reader NOLOGIN;
 GRANT USAGE ON SCHEMA finance TO finance_reader;
 GRANT SELECT ON ALL TABLES IN SCHEMA finance TO finance_reader;
-
--- The finance server's own login. Its password comes from the container's environment.
-\getenv finance_password FINANCE_PASSWORD
-CREATE ROLE finance_app LOGIN PASSWORD :'finance_password' IN ROLE finance_reader;
