@@ -17,7 +17,8 @@ real_ask = Policy.ask  # before conftest.py puts the paper judge in its place
 
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case["note"])
 def test_the_paper_judge_knows_every_case(case):
-    assert judge(case["input"])["allow"] == case["allow"]
+    answer = judge(case["input"])
+    assert answer["allow"] == case["allow"] and answer["people"] == case.get("people", answer["people"])
 
 
 @pytest.mark.services
@@ -25,7 +26,7 @@ def test_the_paper_judge_knows_every_case(case):
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case["note"])
 async def test_opa_and_the_paper_judge_say_the_same(settings, case):
     real, paper = (await real_ask(Policy(settings), case["input"]))["result"], judge(case["input"])
-    assert {key: sorted(value) if key != "allow" else value for key, value in real.items() if key in paper} == paper
+    assert {key: sorted(value) if isinstance(value, list) else value for key, value in real.items() if key in paper} == paper
 
 
 @pytest.mark.anyio

@@ -18,8 +18,11 @@ def judge(question: dict, folder: Path = Path("policies")) -> dict:
         if label["sensitivity"] == "open" or label["side"] == who["side"]:
             return True
         needed = label.get("purposes", [])
-        return who["side"] == "advisor" and (label["sensitivity"] == "internal" or who["purpose"] in needed)
+        return who["side"] == "advisor" and (label["sensitivity"] in ("internal", "personal") or who["purpose"] in needed)
 
+    recall = who["purpose"] == "recall-check"
+    people = "show" if who["side"] in ("quillon", "halvenwick") or (recall and "advisor-lead" in roles) else (
+        "mask" if recall and "clean-team" in roles else "hide")
     readable = {place for place, label in table["labels"].items() if roles and cleared and may_open(label)}
     if not roles:
         reasons.append("nobody has given you a role here")
@@ -36,5 +39,6 @@ def judge(question: dict, folder: Path = Path("policies")) -> dict:
             wanted = ", ".join(table["labels"][place]["purposes"])
             reasons.append(f"this is for the clean team; it needs a purpose, one of: {wanted}")
     return {
-        "allow": not reasons, "reasons": sorted(set(reasons)), "tools": sorted(tools), "readable": sorted(readable)
+        "allow": not reasons, "reasons": sorted(set(reasons)), "tools": sorted(tools), "readable": sorted(readable),
+        "people": people,
     }

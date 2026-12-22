@@ -1,7 +1,7 @@
 """The judge: OPA decides, we ask. One question per request, and anything but a clear yes is a no."""
 import logging
 from contextvars import ContextVar
-from typing import Any
+from typing import Any, Literal
 
 import httpx2
 from pydantic import BaseModel, StrictBool
@@ -17,6 +17,7 @@ class Decision(BaseModel, frozen=True):
     reasons: tuple[str, ...]
     tools: frozenset[str]  # the tools that this caller may use
     readable: frozenset[str]  # the places that this caller may open
+    people: Literal["show", "mask", "hide"]  # how personal data leaves the building for them
     decision_id: str = ""  # OPA's own number for it, in its log and in ours
 
 
@@ -25,6 +26,7 @@ NO_JUDGE = Decision(
     reasons=("the rules can't be checked right now, so the answer is no",),
     tools=frozenset(),
     readable=frozenset(),
+    people="hide",
 )
 
 

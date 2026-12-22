@@ -2,9 +2,13 @@
 import logging
 from typing import Any
 
+import anyio
 from mcp import MCPError
 from mcp.server import CallNext, HandlerResult, MethodMiddleware, ServerRequestContext
-from mcp.types import INTERNAL_ERROR, INVALID_REQUEST, CallToolResult, ListResourcesResult, ListToolsResult, TextContent
+from mcp.types import (
+    INTERNAL_ERROR, INVALID_REQUEST, CallToolResult, GetPromptResult, ListResourcesResult, ListToolsResult,
+    ReadResourceResult, TextContent,
+)
 
 from larkspur.middleware import RUN_ID, how_it_ended
 from larkspur.security.audit import Logbook
@@ -12,6 +16,7 @@ from larkspur.security.auth import caller, caller_id
 from larkspur.security.context import CURRENT, CallerContext, Pace, look
 from larkspur.security.labels import SEES, Labels, may_see
 from larkspur.security.policy import DECISION, Decision, Policy
+from larkspur.security.redact import redact
 from larkspur.settings import Settings, comma_list
 
 log = logging.getLogger(__name__)
@@ -108,6 +113,7 @@ class Gate(MethodMiddleware):
             "opens": [address[:200] for address in self.opens(ctx)[:20]],
             "allow": reason is None,
             "reasons": list(decision.reasons) if decision else [reason],
+            "people": decision.people if decision else "",
             "decision_id": decision.decision_id if decision else "",
         }
 
@@ -146,3 +152,17 @@ class Gate(MethodMiddleware):
         result.resources = [thing for thing in result.resources if may_see(str(thing.uri))]
         result.cache_scope = "private"
         return result
+
+    async def covered(self, ctx: ServerRequestContext, answer: Any) -> Any:
+        """The answer without the personal data that this caller doesn't need. Reading takes a moment: in a thread."""
+        personal = any(self.labels.place_of(address) in self.labels.personal for address in self.opens(ctx))
+        return await anyio.to_thread.run_sync(redact, answer, DECISION.get().people, personal)
+
+    async def on_call_tool(self, ctx, params, call_next) -> CallToolResult:
+        return await self.covered(ctx, await call_next(ctx, params))
+
+    async def on_read_resource(self, ctx, params, call_next) -> ReadResourceResult:
+        return await self.covered(ctx, await call_next(ctx, params))
+
+    async def on_get_prompt(self, ctx, params, call_next) -> GetPromptResult:
+        return await self.covered(ctx, await call_next(ctx, params))

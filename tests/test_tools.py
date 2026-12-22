@@ -37,7 +37,7 @@ async def test_indexing_reports_progress(client):
         seen.append((progress, total))
 
     await client.call_tool("index_room", {}, progress_callback=on_progress)
-    assert seen[-1] == (7, 7)
+    assert seen[-1] == (9, 9)
 
 
 async def test_unknown_ticket_is_refused(client):
@@ -56,4 +56,4 @@ async def test_a_ticket_ends_in_a_result(client):
     while ticket["status"] == "working":
         ticket = (await client.call_tool("job_status", {"job_id": ticket["job_id"]})).structured_content
     assert ticket["status"] == "completed"
-    assert ticket["result"].startswith("indexed 7 documents")
+    assert ticket["result"].startswith("indexed 9 documents")

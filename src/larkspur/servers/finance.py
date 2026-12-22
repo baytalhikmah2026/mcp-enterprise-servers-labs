@@ -53,6 +53,16 @@ class Delivery(BaseModel):
     delivered_on: date
 
 
+class Contact(BaseModel):
+    """Whom to call at a customer. Personal data."""
+
+    person_id: str = Field(description="a number that stands for the person; use it instead of the name")
+    customer: str
+    name: str
+    email: str
+    phone: str
+
+
 class BatchReport(BaseModel):
     """A batch of parts, and where the pumps built with it are now."""
 
@@ -147,6 +157,16 @@ def build_server(
             found = await store.customer(caller_side(settings), customer)
         log.info("customer_deliveries: %d rows", len(found))
         return [Delivery(**row) for row in found]
+
+    @mcp.tool(annotations=READ_ONLY)
+    async def customer_contacts(
+        customer: Annotated[str, Field(min_length=3, max_length=60, description="a customer's name, or a part of it")],
+    ) -> list[Contact]:
+        """Whom to call at a customer. How much you see of a person depends on what you need it for."""
+        async with database():  # never cached: the cover depends on who is asking
+            found = await store.contacts(caller_side(settings), customer)
+        log.info("customer_contacts: %d rows", len(found))
+        return [Contact(**row) for row in found]
 
     return mcp
 

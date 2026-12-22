@@ -19,6 +19,7 @@
     "job_status": "advisors",
     "partner_filing": "advisors",
     "quarterly_figures": "everyone",
+    "customer_contacts": "advisors",
     "batch_report": "everyone",
     "customer_deliveries": "everyone",
     "search_by_meaning": "everyone",
@@ -49,6 +50,7 @@
     "dataroom://halvenwick/contracts/": {
       "side": "halvenwick", "sensitivity": "clean-team", "purposes": ["valuation", "recall-check"]
     },
+    "dataroom://halvenwick/letters/": { "side": "halvenwick", "sensitivity": "personal" },
     "s3://deal-files/shared/": { "side": "shared", "sensitivity": "open" },
     "s3://deal-files/quillon/": { "side": "quillon", "sensitivity": "internal" },
     "s3://deal-files/quillon/contracts/": {

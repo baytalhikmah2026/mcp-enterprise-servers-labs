@@ -29,6 +29,10 @@ CUSTOMER = """
     SELECT batch, customer, country, pumps, delivered_on FROM finance.deliveries
     WHERE strpos(lower(customer), lower(%s)) > 0 ORDER BY delivered_on
 """
+CONTACTS = """
+    SELECT person_id, customer, name, email, phone FROM finance.contacts
+    WHERE strpos(lower(customer), lower(%s)) > 0 ORDER BY person_id
+"""
 # What may be known about the tables: only those that this login may read, with the comments from the schema.
 TABLES = """
     SELECT table_name, column_name, data_type,
@@ -106,6 +110,9 @@ class FinanceStore:
 
     async def customer(self, side: str, name: str) -> list[dict]:
         return await self.rows(side, CUSTOMER, name)
+
+    async def contacts(self, side: str, customer: str) -> list[dict]:
+        return await self.rows(side, CONTACTS, customer)
 
     async def tables(self) -> list[dict]:
         found = await self.rows("", TABLES)  # the same for everybody

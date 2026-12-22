@@ -8,6 +8,13 @@ test_cases[case.note] if {
 	access.allow == case.allow with input as case.input
 }
 
+about_people := [case | some case in data.cases; case.people]
+
+test_people[case.note] if {
+	some case in about_people
+	access.people == case.people with input as case.input
+}
+
 test_no_question_no_yes if not access.allow with input as {}
 
 test_a_missing_fact_is_a_no if {

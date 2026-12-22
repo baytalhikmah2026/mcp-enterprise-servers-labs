@@ -48,7 +48,7 @@ may_open(label) if label.sensitivity == "open"
 may_open(label) if label.side == input.subject.side
 
 may_open(label) if {
-	label.sensitivity == "internal"
+	label.sensitivity in {"internal", "personal"}
 	input.subject.side == "advisor"
 }
 
@@ -57,6 +57,17 @@ may_open(label) if {
 	input.subject.side == "advisor"
 	input.subject.purpose in label.purposes
 }
+
+# How personal data leaves the building: as it is, half covered, or not at all.
+people := "show" if {
+	input.subject.side in {"quillon", "halvenwick"} # they only see their own people anyway
+} else := "show" if {
+	"advisor-lead" in roles
+	input.subject.purpose == "recall-check"
+} else := "mask" if {
+	"clean-team" in roles
+	input.subject.purpose == "recall-check"
+} else := "hide"
 
 # Why not? For people. The decision above never looks at these sentences.
 reasons contains "nobody has given you a role here" if count(roles) == 0

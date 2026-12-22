@@ -199,7 +199,9 @@ def build_server(settings: Settings | None = None, verifier: TokenVerifier | Non
 
         Use this when you don't know which document to read, or when a document is long.
         """
-        hits = find_lines(query, visible(), open_document)
+        # A letter about a person is opened by its number, never found by a name.
+        documents = [name for name in visible() if "/letters/" not in name]
+        hits = find_lines(query, documents, open_document)
         try:
             page, next_cursor = one_page(hits, cursor, settings.page_size)
         except ValueError:

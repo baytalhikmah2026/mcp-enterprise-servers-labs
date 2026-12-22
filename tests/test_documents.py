@@ -16,7 +16,7 @@ async def read(client, **arguments):
 
 async def test_lists_every_document(client):
     result = await client.call_tool("list_documents", {})
-    assert len(result.structured_content["result"]) == 7
+    assert len(result.structured_content["result"]) == 9
 
 
 async def test_reads_a_document(client):

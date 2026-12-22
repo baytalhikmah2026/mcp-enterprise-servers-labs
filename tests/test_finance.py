@@ -33,6 +33,12 @@ class PaperStore:
         about = {"part": "valve", "supplier": "S", "plant": "North", "status": "in use"}
         return {"batch": batch, "deliveries": deliveries} | about
 
+    async def contacts(self, side, customer):
+        return [
+            {"person_id": "P-3f9a", "customer": "Norrvik Care Homes", "name": "Femke Oosterdijk",
+             "email": "femke.oosterdijk@example.com", "phone": "+47 555 01 423"}
+        ]
+
     async def customer(self, side, name):
         raise psycopg.OperationalError("password=hunter2 was refused")
 
