@@ -169,6 +169,9 @@ services:
     container_name: c5-dataroom
     profiles: [waf]
     command: larkspur-dataroom-http
+    environment: &front # only the WAF can reach it, so it may believe what the WAF says about the caller
+      <<: *inside
+      LARKSPUR_BEHIND_WAF: "true"
     healthcheck:
       test: [CMD, python, -c, "import socket; socket.create_connection(('localhost', 8101), 2)"]
       interval: 5s
@@ -464,6 +467,7 @@ services:
     container_name: c5-gateway
     profiles: [lake]
     command: larkspur-http gateway
+    environment: *front
     healthcheck:
       test: [CMD, python, -c, "import socket; socket.create_connection(('localhost', 8107), 2)"]
       interval: 5s

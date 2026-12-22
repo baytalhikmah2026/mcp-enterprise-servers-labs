@@ -16,6 +16,7 @@ from larkspur.middleware import record_requests
 from larkspur.overview import Sources, Topic, overview
 from larkspur.schemas import Company
 from larkspur.security.auth import caller_side
+from larkspur.security.gate import Gate
 from larkspur.settings import Settings
 from larkspur.stores.files import FileStore
 from larkspur.stores.finance import FinanceStore
@@ -68,7 +69,7 @@ def build_server(settings: Settings | None = None, sources: Sources | None = Non
         version=__version__,
         instructions="One picture of a company, from several sources. Synthetic data only.",
         lifespan=lifespan,
-        middleware=[record_requests],
+        middleware=[record_requests, Gate(settings, "overview")],
         log_level=None,
     )
 

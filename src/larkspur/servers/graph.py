@@ -18,6 +18,7 @@ from larkspur import __version__
 from larkspur.logs import setup_logging
 from larkspur.middleware import record_requests
 from larkspur.security.auth import caller_side, token_rules
+from larkspur.security.gate import Gate
 from larkspur.settings import Settings
 from larkspur.stores.graph import GraphStore
 
@@ -57,7 +58,7 @@ def build_server(
         version=__version__,
         instructions="Who supplies what in Project Larkspur, and where it ends up. Synthetic data only.",
         lifespan=lifespan,
-        middleware=[record_requests],
+        middleware=[record_requests, Gate(settings, "graph")],
         log_level=None,
         token_verifier=verifier,
         auth=token_rules(settings, "graph:read") if verifier else None,

@@ -23,6 +23,7 @@ from larkspur.logs import setup_logging
 from larkspur.middleware import record_requests
 from larkspur.schemas import Company
 from larkspur.security.auth import caller_side, token_rules
+from larkspur.security.gate import Gate
 from larkspur.settings import Settings
 from larkspur.stores.finance import FinanceStore
 
@@ -92,7 +93,7 @@ def build_server(
         version=__version__,
         instructions="Figures and pump deliveries of Project Larkspur, from the finance database. Synthetic data only.",
         lifespan=lifespan,
-        middleware=[record_requests],
+        middleware=[record_requests, Gate(settings, "finance")],
         log_level=None,
         token_verifier=verifier,
         auth=token_rules(settings, "finance:read") if verifier else None,

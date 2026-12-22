@@ -16,6 +16,7 @@ from larkspur import __version__
 from larkspur.lake import Lake
 from larkspur.middleware import record_requests
 from larkspur.security.auth import token_rules
+from larkspur.security.gate import Gate
 from larkspur.settings import Settings
 
 log = logging.getLogger(__name__)
@@ -59,7 +60,7 @@ def build_server(
         "larkspur-gateway",
         version=__version__,
         instructions="One front door to Project Larkspur's systems. Synthetic data only.",
-        middleware=[record_requests],
+        middleware=[record_requests, Gate(settings, "gateway")],
         log_level=None,
         token_verifier=verifier,
         auth=token_rules(settings, "gateway:read") if verifier else None,

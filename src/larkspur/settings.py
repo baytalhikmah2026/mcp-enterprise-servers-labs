@@ -120,6 +120,10 @@ class Settings(BaseSettings):
     gateway_secret: SecretStr = SecretStr("")
     lake_url: str = "https://localhost:{port}/mcp"
     lake_seconds: float = 15
+    # Lab 41: the caller's context: is the WAF in front of us, which computers may call, and how often in a minute
+    behind_waf: bool = False
+    known_computers: str = "agent"
+    calls_per_minute: int = 120
 
 
 if __name__ == "__main__":

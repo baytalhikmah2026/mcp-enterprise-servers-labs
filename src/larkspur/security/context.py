@@ -1,0 +1,72 @@
+"""The caller's context: everything we can check about one request, collected in one place."""
+import re
+import time
+from collections import deque
+from contextvars import ContextVar
+from datetime import UTC, datetime
+
+from mcp.server import ServerRequestContext
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+
+from larkspur.security.auth import caller
+from larkspur.settings import Settings
+
+
+class CallerContext(BaseModel):
+    """Who is calling, from where, and how. Nobody can change it once it's written down."""
+
+    model_config = ConfigDict(frozen=True)
+
+    user: str = Field(description="the person, or the AI's own account; 'local' on stdio")
+    client_id: str = Field(description="the program they use")
+    certificate: str | None = Field(description="the computer's certificate, as the WAF checked it")
+    side: str = Field(description="quillon, halvenwick or advisor; empty if nobody has said")
+    token_age: int = Field(description="seconds since the sign-in office wrote the token")
+    calls_last_minute: int = Field(description="how often this caller asked for data in the last 60 seconds")
+    at: AwareDatetime = Field(description="when the request came in")
+
+
+# The context of the request that is being answered right now. Every request has its own.
+CURRENT: ContextVar[CallerContext | None] = ContextVar("caller_context", default=None)
+
+
+class Pace:
+    """Counts each caller's calls in the last 60 seconds."""
+
+    def __init__(self) -> None:
+        self.calls: dict[str, deque[float]] = {}
+
+    def count(self, who: str, new: bool) -> int:
+        now = time.monotonic()
+        calls = self.calls.setdefault(who, deque())
+        while calls and now - calls[0] > 60:
+            calls.popleft()
+        if new:
+            calls.append(now)
+        return len(calls)
+
+
+def certificate_name(ctx: ServerRequestContext, settings: Settings) -> str | None:
+    """The name in the caller's certificate. Only the WAF has seen the certificate, so only the WAF can tell us."""
+    if not settings.behind_waf or ctx.request is None:
+        return None  # nobody we trust stands in front of us, so whatever the header says, we don't read it
+    headers = ctx.request.headers
+    if headers.get("x-ssl-client-verify") != "SUCCESS":
+        return None
+    names = re.findall(r"(?:^|(?<!\\),)CN=([^,]+)", headers.get("x-ssl-client-dn", ""))  # "\\," is part of a word
+    return names[0] if len(names) == 1 else None  # two names on one certificate? Then we believe neither
+
+
+def look(ctx: ServerRequestContext, settings: Settings, calls: int) -> CallerContext:
+    """Collect what we know about this request. Nothing in here comes from the arguments of the call."""
+    token = caller()
+    claims = (token.claims or {}) if token else {}
+    return CallerContext(
+        user=claims.get("preferred_username", "") if token else "local",
+        client_id=token.client_id if token else "local",
+        certificate=certificate_name(ctx, settings),
+        side=claims.get("side", "") if token else settings.side,
+        token_age=max(0, int(time.time()) - claims.get("iat", 0)) if token else 0,
+        calls_last_minute=calls,
+        at=datetime.now(UTC),
+    )

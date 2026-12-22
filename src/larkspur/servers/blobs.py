@@ -20,6 +20,7 @@ from larkspur import __version__
 from larkspur.logs import setup_logging
 from larkspur.middleware import record_requests
 from larkspur.security.auth import caller_side, token_rules
+from larkspur.security.gate import Gate
 from larkspur.settings import Settings
 from larkspur.stores.files import FileCard, FileStore, NoSuchFile
 
@@ -52,7 +53,7 @@ def build_server(
         "larkspur-blobs",
         version=__version__,
         instructions="Contracts, scans and measurements of Project Larkspur. Synthetic data only.",
-        middleware=[record_requests],
+        middleware=[record_requests, Gate(settings, "blobs")],
         log_level=None,
         token_verifier=verifier,
         auth=token_rules(settings, "blobs:read") if verifier else None,

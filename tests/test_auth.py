@@ -36,6 +36,7 @@ def token(settings, key=OUR_KEY, algorithm="RS256", **changes) -> str:
         "aud": settings.public_url,
         "sub": "analyst-1",
         "azp": "larkspur-agent",
+        "preferred_username": "ada",
         "scope": "dataroom:read",
         "iat": now,
         "exp": now + 300,

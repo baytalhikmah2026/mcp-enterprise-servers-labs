@@ -19,6 +19,7 @@ from larkspur import __version__
 from larkspur.logs import setup_logging
 from larkspur.middleware import record_requests
 from larkspur.security.auth import caller_side, token_rules
+from larkspur.security.gate import Gate
 from larkspur.settings import Settings
 from larkspur.stores.plant import PlantEvent, PlantFeed
 from larkspur.stores.vectors import visible
@@ -65,7 +66,7 @@ def build_server(
         instructions="Live events from Halvenwick's plants. Synthetic data only.",
         lifespan=lifespan,
         subscriptions=news,
-        middleware=[record_requests, listeners_too],
+        middleware=[record_requests, Gate(settings, "plant-stream"), listeners_too],
         log_level=None,
         token_verifier=verifier,
         auth=token_rules(settings, "plant-stream:read") if verifier else None,

@@ -14,7 +14,14 @@ class LetIn(TokenVerifier):
     """These tests are about the door, not about tokens: everybody is an analyst who may read."""
 
     async def verify_token(self, token: str) -> AccessToken:
-        return AccessToken(token=token, client_id="test", subject="test", scopes=["dataroom:read"], resource=ADDRESS)
+        return AccessToken(
+            token=token,
+            client_id="test",
+            subject="test",
+            scopes=["dataroom:read"],
+            resource=ADDRESS,
+            claims={"preferred_username": "test"},
+        )
 
 
 @pytest.fixture

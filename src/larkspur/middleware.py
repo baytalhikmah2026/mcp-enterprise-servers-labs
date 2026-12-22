@@ -15,13 +15,15 @@ RUN_ID = "com.orrinmoor/run-id"  # the agent sends the same value with every cal
 
 
 def how_it_ended(result: HandlerResult) -> str:
-    """ok, refused (a tool said no), failed (a bug of ours), or unknown_tool."""
+    """ok, refused (a tool said no), turned_away (the gate said no), failed (a bug of ours), or unknown_tool."""
     answer = result.model_dump(by_alias=True) if isinstance(result, BaseModel) else result or {}
     if not answer.get("isError"):
         return "ok"
     text = (answer.get("content") or [{}])[0].get("text", "")
     if text.startswith("Unknown tool"):
         return "unknown_tool"
+    if text.startswith("Turned away: "):
+        return "turned_away"
     return "refused" if ": " in text else "failed"  # a refusal gives its reason after a colon, a crash gives none
 
 

@@ -18,6 +18,7 @@ from larkspur.embeddings import Embedder
 from larkspur.logs import setup_logging
 from larkspur.middleware import record_requests
 from larkspur.security.auth import caller_side, token_rules
+from larkspur.security.gate import Gate
 from larkspur.settings import Settings
 from larkspur.stores.vectors import Hit, VectorStore
 
@@ -59,7 +60,7 @@ def build_server(
         version=__version__,
         instructions="Research notes and patent summaries of Project Larkspur, searched by meaning. Synthetic data only.",
         lifespan=lifespan,
-        middleware=[record_requests],
+        middleware=[record_requests, Gate(settings, "ip-library")],
         log_level=None,
         token_verifier=verifier,
         auth=token_rules(settings, "ip-library:read") if verifier else None,

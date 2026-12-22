@@ -30,6 +30,7 @@ from larkspur.middleware import record_requests
 from larkspur.paging import one_page, split_parts
 from larkspur.schemas import DOCUMENT_PATTERN, Company, DocumentName, DocumentStats, KeyFigures, SearchPage
 from larkspur.security.auth import caller, caller_id, need_scope, token_rules
+from larkspur.security.context import CURRENT, CallerContext
 from larkspur.security.crypto import CannotOpen, NoteLock
 from larkspur.security.exchange import swap_token
 from larkspur.security.paths import OutsideDataRoom, safe_path
@@ -37,6 +38,7 @@ from larkspur.servers.catalogue import register_catalogue
 from larkspur.servers.figures import read_figures
 from larkspur.servers.prompts import register_prompts
 from larkspur.servers.search import find_lines
+from larkspur.security.gate import Gate
 from larkspur.settings import Settings
 from larkspur.watcher import watch_documents
 
@@ -88,7 +90,7 @@ def build_server(settings: Settings | None = None, verifier: TokenVerifier | Non
         instructions="Orrinmoor Advisory's data room for Project Larkspur. Synthetic data only.",
         lifespan=lifespan,
         subscriptions=events,
-        middleware=[record_requests],
+        middleware=[record_requests, Gate(settings, "dataroom")],
         log_level=None,  # larkspur.logs decides what the log looks like
         token_verifier=verifier,
         auth=token_rules(settings) if verifier else None,
@@ -152,6 +154,11 @@ def build_server(settings: Settings | None = None, verifier: TokenVerifier | Non
         if not path.is_file():
             raise unknown_document(document, served)
         return path.read_text(encoding="utf-8")
+
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    def who_am_i() -> CallerContext:
+        """What the data room knows about you: your name, your computer, your side, and how you are calling."""
+        return CURRENT.get()
 
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
     def list_documents() -> list[str]:
