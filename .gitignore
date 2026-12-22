@@ -8,6 +8,7 @@ __pycache__/
 *.env
 *.key
 *.pem
+infra/certs/out/
 
 # Files the data room writes while it runs
 var/

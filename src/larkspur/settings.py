@@ -58,6 +58,10 @@ class Settings(BaseSettings):
     http_port: int = 8101
     allowed_hosts: str = "localhost:8101,127.0.0.1:8101"
     allowed_origins: str = ""
+    # Lab 22: mutual TLS: the folder with the certificates, and whose certificate each side shows
+    certs_dir: Path = Path("infra/certs/out")
+    server_cert: str = "dataroom"
+    client_cert: str = "agent"
 
 
 if __name__ == "__main__":

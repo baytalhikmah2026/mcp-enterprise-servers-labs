@@ -9,17 +9,22 @@ Run:  uv run larkspur-agent "Which plants does Halvenwick run?"
 """
 import argparse
 import json
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 from uuid import uuid4
 
 import anyio
+import httpx2
 from mcp import Client, MCPError, RequestTimeoutError, StdioServerParameters
+from mcp.client.streamable_http import streamable_http_client
 from mcp.server import MCPServer
 from mcp.types import CallToolResult, TextContent, Tool
 from ollama import AsyncClient
 
 from larkspur.llm import get_llm
 from larkspur.middleware import RUN_ID
+from larkspur.security.tls import client_context
 from larkspur.settings import Settings
 
 MCP_CONFIG = Path("infra/mcp/mcp.json")  # the same server list the Inspector uses
@@ -42,9 +47,22 @@ def load_server(name: str = "larkspur-dataroom", config: Path = MCP_CONFIG) -> S
     return StdioServerParameters(command=entry["command"], args=entry.get("args", []), env=entry.get("env"))
 
 
-def connect(server: StdioServerParameters | MCPServer | str) -> Client:
+@asynccontextmanager
+async def connect(
+    server: StdioServerParameters | MCPServer | str, settings: Settings | None = None
+) -> AsyncIterator[Client]:
     """The one place where the agent opens its connection to an MCP server."""
-    return Client(server)
+    if not isinstance(server, str):
+        async with Client(server) as client:
+            yield client
+        return
+    # An address: over the network, with our certificate (reading may take long, a job sends news now and then)
+    tls = client_context(settings or Settings())
+    async with (
+        httpx2.AsyncClient(verify=tls, timeout=httpx2.Timeout(30.0, read=300.0)) as http,
+        Client(streamable_http_client(server, http_client=http)) as client,
+    ):
+        yield client
 
 
 def to_ollama_tools(tools: list[Tool]) -> list[dict]:
@@ -96,7 +114,7 @@ async def run_agent(
     server = server or load_server()
     meta = {RUN_ID: str(uuid4())}  # one ID per question, sent with every call, so the log lines belong together
     llm = llm or get_llm(settings)  # Lab 4: the one place that knows where the model lives
-    async with connect(server) as mcp:
+    async with connect(server, settings) as mcp:
         listed = [t for t in (await mcp.list_tools()).tools if offered(t.name, settings.agent_tools)]
         if not listed:
             return "None of this server's tools are on the agent's list (LARKSPUR_AGENT_TOOLS). Try --tools all."

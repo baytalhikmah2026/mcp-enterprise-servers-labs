@@ -1,0 +1,50 @@
+"""Check the secured data room from the outside: it serves us, and nobody else.
+
+Run from the project folder, with the server running:  uv run python scripts/check_secure.py
+"""
+import ssl
+import sys
+
+import anyio
+import httpx2
+
+from larkspur.client.agent import connect, load_server
+from larkspur.settings import Settings
+
+SERVER = "larkspur-dataroom-http"
+failures = 0
+
+
+def report(ok: bool, what: str) -> None:
+    global failures
+    failures += not ok
+    print("ok " if ok else "!! ", what)
+
+
+async def turned_away(address: str, **options) -> bool:
+    """True if we never get an answer from this address."""
+    try:
+        async with httpx2.AsyncClient(**options) as http:
+            await http.get(address)
+    except httpx2.TransportError:
+        return True
+    return False
+
+
+async def main() -> None:
+    settings = Settings()
+    address = load_server(SERVER)
+
+    async with connect(address, settings) as client:
+        report(client.protocol_version == "2026-07-28", "answers us in protocol 2026-07-28")
+        report(len((await client.list_tools()).tools) > 0, "lists its tools")
+        report((await client.call_tool("no_such_tool", {})).is_error, "refuses an unknown tool")
+
+    our_ca_only = ssl.create_default_context(cafile=settings.certs_dir / "ca.crt")
+    report(await turned_away(address, verify=our_ca_only), "turns away a caller without a certificate")
+    report(await turned_away(address.replace("https://", "http://")), "does not speak plain HTTP")
+
+
+anyio.run(main)
+print("All checks passed." if not failures else f"{failures} check(s) failed.")
+sys.exit(failures)

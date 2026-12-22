@@ -1,6 +1,7 @@
 """The data room at a network address: the same server as larkspur-dataroom, for many clients at once.
 
 It speaks MCP over Streamable HTTP: every message is a POST to one address, /mcp.
+The line is encrypted, and callers need a certificate from our own CA (mutual TLS).
 Run:  uv run larkspur-dataroom-http
 """
 import uvicorn
@@ -12,6 +13,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from larkspur.logs import setup_logging
+from larkspur.security.tls import server_context
 from larkspur.servers.dataroom import build_server
 from larkspur.settings import Settings, comma_list
 
@@ -44,10 +46,12 @@ def create_app(settings: Settings | None = None) -> Starlette:
 def main() -> None:
     settings = Settings()
     setup_logging(settings.log_level)
+    tls = server_context(settings)
     uvicorn.run(
         create_app(settings),
         host=settings.http_host,
         port=settings.http_port,
+        ssl_context_factory=lambda config, default: tls,
         log_config=None,  # larkspur.logs decides what the log looks like
         access_log=False,  # our middleware already writes one line per request
     )
