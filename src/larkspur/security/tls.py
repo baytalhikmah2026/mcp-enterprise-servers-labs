@@ -9,7 +9,7 @@ def certificate(settings: Settings, name: str) -> tuple[Path, Path]:
     """The certificate called `name` and its private key."""
     files = settings.certs_dir / f"{name}.crt", settings.certs_dir / f"{name}.key"
     if not all(file.exists() for file in files):
-        raise SystemExit(f"No certificate for {name!r} in {settings.certs_dir}. Make one: scripts/make_dev_ca.sh")
+        raise SystemExit(f"No certificate for {name!r} in {settings.certs_dir}. Make them: scripts/certs.sh today")
     return files
 
 
@@ -19,6 +19,12 @@ def server_context(settings: Settings) -> ssl.SSLContext:
     context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH, cafile=settings.certs_dir / "ca.crt")
     context.load_cert_chain(cert, key)
     context.verify_mode = ssl.CERT_REQUIRED  # no certificate, no conversation
+    if settings.revocation_list:  # a certificate on this list no longer counts, even before it expires
+        revoked = settings.certs_dir / settings.revocation_list
+        if not revoked.exists():
+            raise SystemExit(f"No revocation list at {revoked}. Fetch it: scripts/certs.sh crl")
+        context.load_verify_locations(revoked)
+        context.verify_flags |= ssl.VERIFY_CRL_CHECK_LEAF
     return context
 
 

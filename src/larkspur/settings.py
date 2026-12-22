@@ -62,6 +62,8 @@ class Settings(BaseSettings):
     certs_dir: Path = Path("infra/certs/out")
     server_cert: str = "dataroom"
     client_cert: str = "agent"
+    # Lab 23: the list of certificates that no longer count ("" = don't check)
+    revocation_list: str = "ca.crl"
 
 
 if __name__ == "__main__":

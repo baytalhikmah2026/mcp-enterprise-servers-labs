@@ -26,6 +26,7 @@ def certificates(tmp_path_factory):
 def address(settings, certificates):
     """The data room, running with our certificates on a free port."""
     settings.certs_dir = certificates / "ours"
+    settings.revocation_list = ""  # the practice CA has none
     settings.allowed_hosts = "localhost:*"
     tls = server_context(settings)
     config = uvicorn.Config(

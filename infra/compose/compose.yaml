@@ -15,6 +15,9 @@ volumes:
   # The downloaded models (several GB): kept when containers are removed.
   c5-ollama-data:
     name: c5-ollama-data
+  # The CA's keys, settings and records.
+  c5-step-ca-data:
+    name: c5-step-ca-data
 
 services:
   # The local AI model server (profile "ai").
@@ -30,6 +33,24 @@ services:
       OLLAMA_CONTEXT_LENGTH: "8192"
     volumes:
       - c5-ollama-data:/root/.ollama
+    restart: unless-stopped
+
+  # The certificate authority (profile "ca"). Its settings are read once, at the very first start.
+  step-ca:
+    image: smallstep/step-ca:0.31.0
+    container_name: c5-step-ca
+    profiles: [ca]
+    networks: [c5-edge, c5-internal]
+    ports:
+      - "127.0.0.1:9000:9000"
+    environment:
+      DOCKER_STEPCA_INIT_NAME: Larkspur
+      DOCKER_STEPCA_INIT_DNS_NAMES: localhost,step-ca
+    env_file: ${HOME}/.config/larkspur/ca.env # the CA's password
+    volumes:
+      - c5-step-ca-data:/home/step
+    healthcheck:
+      interval: 5s # the image brings the check itself, but asks only every 30 seconds
     restart: unless-stopped
 
   # One-off check (profile "check"): proves the internal network has no way out.
