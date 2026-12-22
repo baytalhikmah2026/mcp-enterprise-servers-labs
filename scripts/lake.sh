@@ -7,5 +7,5 @@ mkdir -p var/notes var/audit
 scripts/systems.sh data vault vector blobs cache
 compose --profile ca --profile auth --profile limits --profile ai up -d --wait
 scripts/certs.sh today
-compose --profile lake up -d --wait --force-recreate prepare finance ip-library blobs gateway waf-gateway
+compose --profile lake up -d --build --wait --force-recreate prepare finance ip-library blobs gateway waf-gateway
 echo "The lake is open: https://localhost:8107/mcp"

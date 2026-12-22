@@ -6,5 +6,5 @@ compose() { docker compose -f infra/compose/compose.yaml "$@"; }
 mkdir -p var/notes var/audit
 compose --profile ca --profile auth --profile limits --profile policy up -d --wait
 scripts/certs.sh today
-compose --profile waf up -d --wait --force-recreate prepare dataroom partner-api waf
+compose --profile waf up -d --build --wait --force-recreate prepare dataroom partner-api waf
 uv run python scripts/check_secure.py
