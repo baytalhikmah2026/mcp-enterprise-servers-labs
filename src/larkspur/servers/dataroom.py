@@ -18,6 +18,7 @@ from pydantic import Field
 
 from larkspur import __version__
 from larkspur.security.paths import OutsideDataRoom, safe_path
+from larkspur.servers.catalogue import register_catalogue
 from larkspur.servers.prompts import register_prompts
 from larkspur.settings import Settings
 
@@ -131,6 +132,7 @@ def build_server(settings: Settings | None = None) -> MCPServer:
         return REPORTS[report](open_document(document))
 
     register_prompts(mcp, served)
+    register_catalogue(mcp, served, open_document)
 
     return mcp
 
