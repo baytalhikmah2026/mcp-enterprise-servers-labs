@@ -1,15 +1,16 @@
-"""Connect to the data room server as an MCP client and print what it offers.
+"""Connect to an MCP server from infra/mcp/mcp.json and print what it offers.
 
-Run from the project folder:  uv run python scripts/discover.py
+Run from the project folder:  uv run python scripts/discover.py [server name]
 """
+import sys
+
 import anyio
-from mcp import Client, StdioServerParameters
 
-SERVER = StdioServerParameters(command="uv", args=["run", "larkspur-dataroom"])
+from larkspur.client.agent import connect, load_server
 
 
-async def main() -> None:
-    async with Client(SERVER) as client:
+async def main(name: str = "larkspur-dataroom") -> None:
+    async with connect(load_server(name)) as client:
         info = client.server_info
         print(f"server    {info.name} {info.version}")
         print(f"protocol  {client.protocol_version}")
@@ -22,4 +23,4 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
-    anyio.run(main)
+    anyio.run(main, *sys.argv[1:2])

@@ -31,16 +31,18 @@ SYSTEM = (
 )
 
 
-def load_server(name: str = "larkspur-dataroom", config: Path = MCP_CONFIG) -> StdioServerParameters:
-    """How to start the server called `name`, read from the shared server list."""
+def load_server(name: str = "larkspur-dataroom", config: Path = MCP_CONFIG) -> StdioServerParameters | str:
+    """How to reach the server called `name`: a command to start, or the address of a running one."""
     servers = json.loads(config.read_text(encoding="utf-8"))["mcpServers"]
     if name not in servers:
         raise SystemExit(f"No server called {name!r} in {config}. Servers listed there: {', '.join(servers)}")
     entry = servers[name]
+    if "url" in entry:
+        return entry["url"]
     return StdioServerParameters(command=entry["command"], args=entry.get("args", []), env=entry.get("env"))
 
 
-def connect(server: StdioServerParameters | MCPServer) -> Client:
+def connect(server: StdioServerParameters | MCPServer | str) -> Client:
     """The one place where the agent opens its connection to an MCP server."""
     return Client(server)
 
@@ -84,7 +86,7 @@ async def prompt_messages(mcp: Client, name: str, arguments: dict[str, str]) -> 
 async def run_agent(
     question: str,
     settings: Settings | None = None,
-    server: StdioServerParameters | MCPServer | None = None,
+    server: StdioServerParameters | MCPServer | str | None = None,
     prompt: str | None = None,
     prompt_arguments: dict[str, str] | None = None,
     llm: AsyncClient | None = None,

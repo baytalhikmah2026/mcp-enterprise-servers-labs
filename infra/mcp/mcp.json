@@ -6,6 +6,11 @@
       "args": ["run", "larkspur-dataroom"],
       "protocolEra": "modern",
       "connectionTimeout": 60000
+    },
+    "larkspur-dataroom-http": {
+      "type": "streamable-http",
+      "url": "http://localhost:8101/mcp",
+      "protocolEra": "modern"
     }
   }
 }

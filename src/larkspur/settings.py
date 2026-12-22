@@ -16,6 +16,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 SECRETS_FILE = Path.home() / ".config" / "larkspur" / "larkspur.env"
 
 
+def comma_list(text: str) -> list[str]:
+    """"a, b" -> ["a", "b"], and an empty text -> an empty list."""
+    return [part.strip() for part in text.split(",") if part.strip()]
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="LARKSPUR_",
@@ -48,6 +53,11 @@ class Settings(BaseSettings):
     tool_timeout_seconds: float = 30.0
     # Lab 19: how much the server logs (debug, info, warning or error)
     log_level: str = "info"
+    # Lab 21: the data room's network address, and who may call it (lists are separated by commas)
+    http_host: str = "127.0.0.1"
+    http_port: int = 8101
+    allowed_hosts: str = "localhost:8101,127.0.0.1:8101"
+    allowed_origins: str = ""
 
 
 if __name__ == "__main__":
