@@ -33,6 +33,9 @@ volumes:
   # The deal's files (Lab 35).
   c5-seaweedfs-data:
     name: c5-seaweedfs-data
+  # The supply chain, as a graph (Lab 36).
+  c5-neo4j-data:
+    name: c5-neo4j-data
 
 # What our own Python services have in common.
 x-larkspur: &larkspur
@@ -333,4 +336,31 @@ services:
       test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8333/healthz"]
       interval: 5s
       start_period: 30s
+    restart: unless-stopped
+
+  # The graph database (profile "graph"). It starts locked: nobody can write, whoever signs in.
+  # scripts/load_graph.sh opens the lock for a moment to fill it.
+  neo4j:
+    image: neo4j:2026.11.0-community
+    container_name: c5-neo4j
+    profiles: [graph]
+    networks: [c5-edge, c5-internal]
+    ports:
+      - "127.0.0.1:7474:7474" # a web page to look around in
+      - "127.0.0.1:7687:7687"
+    env_file: ${HOME}/.config/larkspur/neo4j.env # NEO4J_AUTH, the sign-in
+    environment:
+      NEO4J_server_databases_default__to__read__only: ${GRAPH_READ_ONLY:-true}
+      NEO4J_db_transaction_timeout: 5s # a question that runs away is stopped
+      NEO4J_dbms_usage__report_enabled: "false" # no statistics to its makers
+      NEO4J_server_memory_heap_initial__size: 512m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 64m
+    volumes:
+      - c5-neo4j-data:/data
+    mem_limit: 1g
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:7474]
+      interval: 5s
+      start_period: 120s
     restart: unless-stopped

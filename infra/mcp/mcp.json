@@ -38,6 +38,13 @@
       "url": "https://localhost:8104/mcp",
       "protocolEra": "modern"
     },
+    "larkspur-graph": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "larkspur-graph"],
+      "protocolEra": "modern",
+      "connectionTimeout": 60000
+    },
     "larkspur-ip-library-http": {
       "type": "streamable-http",
       "url": "https://localhost:8103/mcp",

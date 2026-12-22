@@ -108,6 +108,9 @@ class Settings(BaseSettings):
     s3_secret: SecretStr = SecretStr("")
     max_part_bytes: int = 4_000  # of a text, for the model
     max_file_bytes: int = 2_000_000  # of a whole file, for a person's program
+    # Lab 36: the supply chain
+    neo4j_url: str = "bolt://localhost:7687"
+    neo4j_password: SecretStr = SecretStr("")
 
 
 if __name__ == "__main__":
