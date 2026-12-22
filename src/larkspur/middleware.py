@@ -57,6 +57,7 @@ async def record_requests(ctx: ServerRequestContext, call_next: CallNext) -> Han
             "client": (meta.get("io.modelcontextprotocol/clientInfo") or {}).get("name"),
             "client_id": who.client_id if who else None,
             "subject": who.subject if who else None,
+            "user": who.claims.get("preferred_username") if who and who.claims else None,
         }
         if ctx.method == "tools/call":
             # A made-up name must not become a new row in the metrics, or a caller could fill them up.

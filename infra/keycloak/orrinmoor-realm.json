@@ -7,13 +7,23 @@
       "name": "basic",
       "description": "Says who the token is about",
       "protocol": "openid-connect",
-      "attributes": { "include.in.token.scope": "false" },
+      "attributes": { "include.in.token.scope": "false", "display.on.consent.screen": "false" },
       "protocolMappers": [
         {
           "name": "sub",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-sub-mapper",
           "config": { "access.token.claim": "true" }
+        },
+        {
+          "name": "username",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "username",
+            "claim.name": "preferred_username",
+            "access.token.claim": "true"
+          }
         }
       ]
     },
@@ -21,13 +31,23 @@
       "name": "dataroom:read",
       "description": "Read the documents of Project Larkspur",
       "protocol": "openid-connect",
-      "attributes": { "include.in.token.scope": "true" },
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Read the documents of Project Larkspur"
+      },
       "protocolMappers": [
         {
           "name": "for localhost:8101",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "config": { "included.custom.audience": "https://localhost:8101/mcp", "access.token.claim": "true" }
+        },
+        {
+          "name": "for the data room's own sign-in",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.client.audience": "larkspur-dataroom", "access.token.claim": "true" }
         }
       ]
     },
@@ -35,13 +55,23 @@
       "name": "dataroom:write",
       "description": "Save notes in the data room",
       "protocol": "openid-connect",
-      "attributes": { "include.in.token.scope": "true" },
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Save notes in the data room"
+      },
       "protocolMappers": [
         {
           "name": "for localhost:8101",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "config": { "included.custom.audience": "https://localhost:8101/mcp", "access.token.claim": "true" }
+        },
+        {
+          "name": "for the data room's own sign-in",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.client.audience": "larkspur-dataroom", "access.token.claim": "true" }
         }
       ]
     },
@@ -49,7 +79,11 @@
       "name": "intranet:read",
       "description": "Read Orrinmoor's own news pages",
       "protocol": "openid-connect",
-      "attributes": { "include.in.token.scope": "true" },
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Read Orrinmoor's own news pages"
+      },
       "protocolMappers": [
         {
           "name": "for intranet.orrinmoor.test",
@@ -59,6 +93,24 @@
             "included.custom.audience": "https://intranet.orrinmoor.test",
             "access.token.claim": "true"
           }
+        }
+      ]
+    },
+    {
+      "name": "partner:read",
+      "description": "Look up companies at RegisterLink",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Look up companies at RegisterLink"
+      },
+      "protocolMappers": [
+        {
+          "name": "for RegisterLink",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "http://localhost:8190", "access.token.claim": "true" }
         }
       ]
     }
@@ -74,6 +126,40 @@
       "directAccessGrantsEnabled": false,
       "defaultClientScopes": ["basic"],
       "optionalClientScopes": ["dataroom:read", "dataroom:write", "intranet:read"]
+    },
+    {
+      "clientId": "larkspur-desk",
+      "name": "Larkspur desk",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "consentRequired": true,
+      "redirectUris": ["http://127.0.0.1/722b5d9d8cf252b98531fbf08f7d2773/callback"],
+      "attributes": { "pkce.code.challenge.method": "S256" },
+      "defaultClientScopes": ["basic"],
+      "optionalClientScopes": ["dataroom:read", "dataroom:write"]
+    },
+    {
+      "clientId": "larkspur-dataroom",
+      "name": "The data room",
+      "secret": "${LARKSPUR_SERVER_SECRET}",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "attributes": { "standard.token.exchange.enabled": "true" },
+      "defaultClientScopes": ["basic"],
+      "optionalClientScopes": ["partner:read"]
+    }
+  ],
+  "users": [
+    {
+      "username": "maren",
+      "firstName": "Maren",
+      "lastName": "Achterberg",
+      "email": "maren@orrinmoor.test",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [{"type": "password", "value": "${LARKSPUR_MAREN_PASSWORD}", "temporary": false}]
     }
   ]
 }

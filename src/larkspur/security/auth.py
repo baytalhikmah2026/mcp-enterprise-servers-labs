@@ -16,9 +16,9 @@ log = logging.getLogger(__name__)
 class KeycloakVerifier(TokenVerifier):
     """Accepts a token only if Keycloak signed it, for this server, and it hasn't expired."""
 
-    def __init__(self, settings: Settings) -> None:
+    def __init__(self, settings: Settings, audience: str | None = None) -> None:
         self.issuer = settings.issuer_url
-        self.audience = settings.public_url
+        self.audience = audience or settings.public_url
         # Keycloak publishes the public half of its signing keys here. We remember them for 5 minutes.
         self.keys = jwt.PyJWKClient(f"{self.issuer}/protocol/openid-connect/certs", lifespan=300, timeout=5)
 

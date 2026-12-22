@@ -19,6 +19,7 @@ dependencies = [
 [project.scripts]
 larkspur-dataroom = "larkspur.servers.dataroom:main"
 larkspur-dataroom-http = "larkspur.servers.http:main"
+larkspur-partner-api = "larkspur.mock.partner_api:main"
 larkspur-agent = "larkspur.client.agent:main"
 
 [build-system]

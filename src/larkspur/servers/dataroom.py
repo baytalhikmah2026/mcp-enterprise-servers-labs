@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 import anyio
+import httpx2
 from mcp.server import MCPServer
 from mcp.server.auth.provider import TokenVerifier
 from mcp.server.mcpserver import Context
@@ -28,7 +29,8 @@ from larkspur.logs import setup_logging
 from larkspur.middleware import record_requests
 from larkspur.paging import one_page, split_parts
 from larkspur.schemas import DOCUMENT_PATTERN, Company, DocumentName, DocumentStats, KeyFigures, SearchPage
-from larkspur.security.auth import caller_id, need_scope, token_rules
+from larkspur.security.auth import caller, caller_id, need_scope, token_rules
+from larkspur.security.exchange import swap_token
 from larkspur.security.paths import OutsideDataRoom, safe_path
 from larkspur.servers.catalogue import register_catalogue
 from larkspur.servers.figures import read_figures
@@ -269,6 +271,23 @@ def build_server(settings: Settings | None = None, verifier: TokenVerifier | Non
         if job is None:
             raise ToolError("no job with that ticket; it may have expired. Start a new one with start_indexing")
         return job
+
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=True))
+    async def partner_filing(company: Company) -> str:
+        """What the public company register RegisterLink says about a company: its name, accounts and open charges."""
+        who = caller()
+        if who is None:
+            raise ToolError("RegisterLink wants to know who is asking; use the data room's network address")
+        try:
+            token = await swap_token(settings, who.token, "partner:read")
+            async with httpx2.AsyncClient(base_url=settings.partner_url, timeout=5) as partner:
+                answer = await partner.get(f"/filings/{company}", headers={"Authorization": f"Bearer {token}"})
+                answer.raise_for_status()
+        except httpx2.HTTPError as error:
+            log.warning("partner_filing: %s %s", type(error).__name__, error)
+            raise ToolError("RegisterLink can't be asked right now; answer without it") from None
+        log.info("partner_filing: %s", company)
+        return answer.text
 
     register_prompts(mcp, served)
     register_catalogue(mcp, served, open_document)

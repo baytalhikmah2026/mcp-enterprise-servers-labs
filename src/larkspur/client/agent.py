@@ -24,6 +24,7 @@ from mcp.server import MCPServer
 from mcp.types import CallToolResult, TextContent, Tool
 from ollama import AsyncClient
 
+from larkspur.client.login import browser_auth
 from larkspur.llm import get_llm
 from larkspur.middleware import RUN_ID
 from larkspur.security.tls import client_context
@@ -51,6 +52,8 @@ def load_server(name: str = "larkspur-dataroom", config: Path = MCP_CONFIG) -> S
 
 def sign_in(address: str, settings: Settings, tls: ssl.SSLContext) -> httpx2.Auth:
     """Fetches a token from Keycloak when the server asks for one, and a new one when the old one runs out."""
+    if settings.login:  # a person, in the browser
+        return browser_auth(address, settings, tls)
     return ClientCredentialsAuth(
         address,
         issuer=settings.issuer_url,
@@ -189,10 +192,13 @@ def main() -> None:
     parser.add_argument("--prompt", help="one of the server's prompts, instead of a question")
     parser.add_argument("--arg", action="append", default=[], metavar="NAME=VALUE", help="a value for the prompt")
     parser.add_argument("--tools", help="tool names separated by commas, or all (default: LARKSPUR_AGENT_TOOLS)")
+    parser.add_argument("--login", action="store_true", help="sign in as yourself, in the browser")
     args = parser.parse_args()
     if not args.question and not args.prompt:
         parser.error("give a question or a --prompt")
     prompt_arguments = dict(pair.split("=", 1) for pair in args.arg)
-    settings = Settings(agent_tools=args.tools) if args.tools else Settings()
+    settings = Settings(login=args.login)
+    if args.tools:
+        settings.agent_tools = args.tools
     answer = anyio.run(run_agent, args.question, settings, load_server(args.server), args.prompt, prompt_arguments)
     print(f"\n{answer}")

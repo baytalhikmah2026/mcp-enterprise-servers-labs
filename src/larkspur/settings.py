@@ -70,6 +70,12 @@ class Settings(BaseSettings):
     agent_client_id: str = "larkspur-agent"
     agent_secret: SecretStr = SecretStr("")
     agent_scopes: str = "dataroom:read"
+    # Lab 25: sign in as a person, and what the data room needs to ask the partner on that person's behalf
+    login: bool = False
+    login_key: SecretStr = SecretStr("")
+    server_client_id: str = "larkspur-dataroom"
+    server_secret: SecretStr = SecretStr("")
+    partner_url: str = "http://localhost:8190"
 
 
 if __name__ == "__main__":
