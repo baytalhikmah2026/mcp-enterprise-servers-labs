@@ -18,6 +18,11 @@
       "args": ["run", "larkspur-finance"],
       "protocolEra": "modern",
       "connectionTimeout": 60000
+    },
+    "larkspur-finance-http": {
+      "type": "streamable-http",
+      "url": "https://localhost:8102/mcp",
+      "protocolEra": "modern"
     }
   }
 }

@@ -63,13 +63,13 @@ class FinanceStore:
     async def __aexit__(self, *_) -> None:
         await self.pool.close()
 
-    async def rows(self, question: str, *values: str) -> list[dict]:
-        """Run one of the questions above. The values travel next to the SQL, never inside it."""
+    async def rows(self, side: str, question: str, *values: str) -> list[dict]:
+        """Run one of the questions above for a caller on this side. The values travel next to the SQL, never inside it."""
         try:
-            return await self.ask(question, values)
+            return await self.ask(side, question, values)
         except psycopg.errors.InsufficientPrivilege:  # our login has ended
             await self.sign_in_again()
-            return await self.ask(question, values)
+            return await self.ask(side, question, values)
 
     async def sign_in_again(self) -> None:
         """Get a new login, and replace every open connection."""
@@ -77,25 +77,27 @@ class FinanceStore:
         self.logins.forget()
         await self.pool.drain()
 
-    async def ask(self, question: str, values: tuple[str, ...]) -> list[dict]:
-        async with self.pool.connection() as connection:
+    async def ask(self, side: str, question: str, values: tuple[str, ...]) -> list[dict]:
+        async with self.pool.connection() as connection:  # one transaction
+            # "true" means: only until this transaction ends. The next caller on this connection starts with nothing.
+            await connection.execute("SELECT set_config('app.side', %s, true)", (side,))
             answer = await connection.execute(question, values or None)
             return await answer.fetchall()
 
-    async def figures(self, company: str, item: str) -> list[dict]:
-        return await self.rows(FIGURES, company, item)
+    async def figures(self, side: str, company: str, item: str) -> list[dict]:
+        return await self.rows(side, FIGURES, company, item)
 
-    async def batch(self, batch: str) -> dict | None:
+    async def batch(self, side: str, batch: str) -> dict | None:
         """One batch of parts, and who received pumps built with it."""
-        found = await self.rows(BATCH, batch)
-        return found[0] | {"deliveries": await self.rows(DELIVERIES, batch)} if found else None
+        found = await self.rows(side, BATCH, batch)
+        return found[0] | {"deliveries": await self.rows(side, DELIVERIES, batch)} if found else None
 
-    async def customer(self, name: str) -> list[dict]:
-        return await self.rows(CUSTOMER, name)
+    async def customer(self, side: str, name: str) -> list[dict]:
+        return await self.rows(side, CUSTOMER, name)
 
     async def tables(self) -> list[dict]:
-        found = await self.rows(TABLES)
+        found = await self.rows("", TABLES)  # the same for everybody
         if not found:  # a login that has ended sees no tables, and gets no error either
             await self.sign_in_again()
-            found = await self.rows(TABLES)
+            found = await self.rows("", TABLES)
         return found

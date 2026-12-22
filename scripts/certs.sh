@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The counter of our ID office: certificates from the project's own CA (c5-step-ca).
 #   scripts/certs.sh setup                  once, after the CA's first start
-#   scripts/certs.sh today                  a working day's certificates for the data room, the WAF and the agent
+#   scripts/certs.sh today                  a working day's certificates for our servers, the WAF and the agent
 #   scripts/certs.sh issue <name> [time]    a new certificate (8h, unless you say 5m or 1h)
 #   scripts/certs.sh renew <name>           a fresh one in exchange for one that is still valid
 #   scripts/certs.sh revoke <name>          take a certificate back
@@ -10,6 +10,7 @@
 set -euo pipefail
 OUT=infra/certs/out
 CA=https://localhost:9000
+SERVERS="dataroom finance" # our own servers
 OPENSSL_IMAGE=owasp/modsecurity-crs:4.31.0-nginx-202612200312 # the WAF's image has openssl inside
 BACKUP="$HOME/.config/larkspur/ca-backup.tar.gz"
 in_ca() { docker exec -i c5-step-ca "$@"; }
@@ -20,7 +21,7 @@ trap 'rm -f "$OUT"/*.new' EXIT  # nothing half-finished stays behind
 issue() {
   local name=$1 addresses="DNS:$1"
   [ "$name" = waf ] && addresses="DNS:localhost,IP:127.0.0.1"
-  [ "$name" = dataroom ] && addresses="DNS:dataroom,DNS:localhost,IP:127.0.0.1"
+  [[ " $SERVERS " == *" $name "* ]] && addresses="DNS:$name,DNS:localhost,IP:127.0.0.1"
   # The key is made here and stays here. Only the request goes to the CA.
   openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout "$OUT/$name.key.new" \
     -subj "/CN=$name" -addext "subjectAltName=$addresses" 2>/dev/null |
@@ -53,7 +54,7 @@ setup)
   docker compose -f infra/compose/compose.yaml up -d --force-recreate --wait step-ca
   in_ca cat certs/root_ca.crt >"$OUT/ca.crt"
   "$0" crl ;;
-today) for name in dataroom waf agent; do issue "$name"; show "$name"; done; "$0" crl ;;
+today) for name in $SERVERS waf agent; do issue "$name"; show "$name"; done; "$0" crl ;;
 issue) issue "$2" "${3:-}"; show "$2" ;;
 renew)
   # Showing the old certificate is enough: no password, so a program can do this by itself.

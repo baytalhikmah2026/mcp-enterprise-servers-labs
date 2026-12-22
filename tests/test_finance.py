@@ -22,22 +22,24 @@ class PaperStore:
     async def __aexit__(self, *_):
         pass
 
-    async def figures(self, company, item):
+    async def figures(self, side, company, item):
         return [{"period": "2026-Q3", "amount": 248.9, "currency": "USD"}]
 
-    async def batch(self, batch):
-        if batch != "HV-0398":
+    async def batch(self, side, batch):
+        self.asked_for = side
+        if batch != "HV-0398" or side == "quillon":
             return None
         deliveries = [DELIVERY | {"customer": "A", "pumps": 3}, DELIVERY | {"customer": "B", "pumps": 4}]
         about = {"part": "valve", "supplier": "S", "plant": "North", "status": "in use"}
         return {"batch": batch, "deliveries": deliveries} | about
 
-    async def customer(self, name):
+    async def customer(self, side, name):
         raise psycopg.OperationalError("password=hunter2 was refused")
 
 
 @pytest.fixture
 async def finance(settings: Settings):
+    settings.side = "advisor"
     async with Client(build_server(settings, store=PaperStore())) as client:
         yield client
 
@@ -72,7 +74,7 @@ async def test_the_database_s_troubles_stay_inside(finance):
 @pytest.mark.anyio
 async def test_the_real_database_only_lets_us_read():
     async with FinanceStore(Settings()) as store:
-        assert (await store.batch("HV-0417"))["status"] == "recalled"
-        assert len(await store.customer("O'Hara")) == 2
+        assert (await store.batch("advisor", "HV-0417"))["status"] == "recalled"
+        assert len(await store.customer("advisor", "O'Hara")) == 2
         with pytest.raises(psycopg.errors.ReadOnlySqlTransaction):
-            await store.rows("DELETE FROM finance.deliveries")
+            await store.rows("advisor", "DELETE FROM finance.deliveries")

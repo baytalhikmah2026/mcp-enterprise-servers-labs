@@ -1,6 +1,7 @@
 """larkspur-finance: the MCP server in front of the finance database. It can look things up, and nothing else.
 
-Run:  uv run larkspur-finance
+Run:  uv run larkspur-finance        (stdio)
+      uv run larkspur-http finance   (on the network, port 8102)
 """
 import logging
 from collections.abc import AsyncIterator
@@ -19,6 +20,7 @@ from larkspur import __version__
 from larkspur.logs import setup_logging
 from larkspur.middleware import record_requests
 from larkspur.schemas import Company
+from larkspur.security.auth import caller_side, token_rules
 from larkspur.settings import Settings
 from larkspur.stores.finance import FinanceStore
 
@@ -89,6 +91,8 @@ def build_server(
         lifespan=lifespan,
         middleware=[record_requests],
         log_level=None,
+        token_verifier=verifier,
+        auth=token_rules(settings, "finance:read") if verifier else None,
     )
 
     @mcp.resource("finance://schema", name="schema", title="Tables of the finance database", mime_type="text/plain")
@@ -108,7 +112,7 @@ def build_server(
     async def quarterly_figures(company: Company, item: Item) -> list[Quarter]:
         """How one figure of a company developed over the last four quarters, oldest first."""
         async with database():
-            found = await store.figures(company, item)
+            found = await store.figures(caller_side(settings), company, item)
         log.info("quarterly_figures: %s, %s: %d rows", company, item, len(found))
         return [Quarter(**row) for row in found]
 
@@ -116,7 +120,7 @@ def build_server(
     async def batch_report(batch: Batch) -> BatchReport:
         """One batch of pump parts: its supplier, its status, and every customer who received pumps built with it."""
         async with database():
-            found = await store.batch(batch)
+            found = await store.batch(caller_side(settings), batch)
         if found is None:
             raise ToolError(f"there is no batch {batch}")
         log.info("batch_report: %s: %d deliveries", batch, len(found["deliveries"]))
@@ -128,7 +132,7 @@ def build_server(
     ) -> list[Delivery]:
         """Every delivery of pumps to one customer, oldest first."""
         async with database():
-            found = await store.customer(customer)
+            found = await store.customer(caller_side(settings), customer)
         log.info("customer_deliveries: %d rows", len(found))
         return [Delivery(**row) for row in found]
 

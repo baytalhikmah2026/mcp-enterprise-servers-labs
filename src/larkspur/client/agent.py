@@ -10,6 +10,7 @@ Run:  uv run larkspur-agent "Which plants does Halvenwick run?"
 """
 import argparse
 import json
+import os
 import ssl
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -28,6 +29,7 @@ from ollama import AsyncClient
 from larkspur.client.login import browser_auth
 from larkspur.client.patient import PatientTransport
 from larkspur.llm import get_llm
+from larkspur.network import scopes_for
 from larkspur.middleware import RUN_ID
 from larkspur.security.guards import TASKS, fence, on_topic, suspicious
 from larkspur.security.tls import client_context
@@ -50,7 +52,11 @@ def load_server(name: str = "larkspur-dataroom", config: Path = MCP_CONFIG) -> S
     entry = servers[name]
     if "url" in entry:
         return entry["url"]
-    return StdioServerParameters(command=entry["command"], args=entry.get("args", []), env=entry.get("env"))
+    # A started server gets only a few basic variables from us, unless we hand it more. We add our own settings.
+    ours = {name: value for name, value in os.environ.items() if name.startswith("LARKSPUR_")}
+    return StdioServerParameters(
+        command=entry["command"], args=entry.get("args", []), env=ours | entry.get("env", {})
+    )
 
 
 def sign_in(address: str, settings: Settings, tls: ssl.SSLContext) -> httpx2.Auth:
@@ -62,7 +68,7 @@ def sign_in(address: str, settings: Settings, tls: ssl.SSLContext) -> httpx2.Aut
         issuer=settings.issuer_url,
         client_id=settings.agent_client_id,
         client_secret=settings.agent_secret.get_secret_value(),
-        scopes=settings.agent_scopes.split(),
+        scopes=scopes_for(settings, address),
         http_client_factory=lambda: httpx2.AsyncClient(verify=tls),
     )
 

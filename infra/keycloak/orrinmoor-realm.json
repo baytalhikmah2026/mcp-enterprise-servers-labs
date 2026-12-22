@@ -24,6 +24,12 @@
             "claim.name": "preferred_username",
             "access.token.claim": "true"
           }
+        },
+        {
+          "name": "side",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": { "user.attribute": "side", "claim.name": "side", "access.token.claim": "true" }
         }
       ]
     },
@@ -113,6 +119,24 @@
           "config": { "included.custom.audience": "http://localhost:8190", "access.token.claim": "true" }
         }
       ]
+    },
+    {
+      "name": "finance:read",
+      "description": "Look things up in the finance database",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Look things up in the finance database"
+      },
+      "protocolMappers": [
+        {
+          "name": "for localhost:8102",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "https://localhost:8102/mcp", "access.token.claim": "true" }
+        }
+      ]
     }
   ],
   "clients": [
@@ -125,7 +149,7 @@
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "defaultClientScopes": ["basic"],
-      "optionalClientScopes": ["dataroom:read", "dataroom:write", "intranet:read"]
+      "optionalClientScopes": ["dataroom:read", "dataroom:write", "intranet:read", "finance:read"]
     },
     {
       "clientId": "larkspur-desk",
@@ -137,7 +161,7 @@
       "redirectUris": ["http://127.0.0.1/722b5d9d8cf252b98531fbf08f7d2773/callback"],
       "attributes": { "pkce.code.challenge.method": "S256" },
       "defaultClientScopes": ["basic"],
-      "optionalClientScopes": ["dataroom:read", "dataroom:write"]
+      "optionalClientScopes": ["dataroom:read", "dataroom:write", "finance:read"]
     },
     {
       "clientId": "larkspur-dataroom",
@@ -159,7 +183,24 @@
       "email": "maren@orrinmoor.test",
       "emailVerified": true,
       "enabled": true,
+      "attributes": { "side": ["advisor"] },
       "credentials": [{"type": "password", "value": "${LARKSPUR_MAREN_PASSWORD}", "temporary": false}]
+    },
+    {
+      "username": "ines",
+      "firstName": "Ines",
+      "lastName": "Faulkner",
+      "email": "ines@quillon.test",
+      "emailVerified": true,
+      "enabled": true,
+      "attributes": { "side": ["quillon"] },
+      "credentials": [{"type": "password", "value": "${LARKSPUR_INES_PASSWORD}", "temporary": false}]
+    },
+    {
+      "username": "service-account-larkspur-agent",
+      "enabled": true,
+      "serviceAccountClientId": "larkspur-agent",
+      "attributes": { "side": ["advisor"] }
     }
   ]
 }

@@ -11,6 +11,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from larkspur.settings import Settings
 
 log = logging.getLogger(__name__)
+SIDES = ("quillon", "halvenwick", "advisor")
 
 
 class KeycloakVerifier(TokenVerifier):
@@ -51,13 +52,14 @@ class KeycloakVerifier(TokenVerifier):
         )
 
 
-def token_rules(settings: Settings) -> AuthSettings:
+def token_rules(settings: Settings, *scopes: str) -> AuthSettings:
     """What the server tells its callers: where to get a token, and the least it must allow."""
+    scopes = scopes or ("dataroom:read", "dataroom:write")
     return AuthSettings(
         issuer_url=settings.issuer_url,
         resource_server_url=settings.public_url,
-        required_scopes=["dataroom:read"],
-        scopes_supported=["dataroom:read", "dataroom:write"],
+        required_scopes=[scopes[0]],
+        scopes_supported=list(scopes),
         validate_token_resource=True,
     )
 
@@ -71,6 +73,15 @@ def caller_id() -> str:
     """Tells one caller from another; empty on stdio."""
     who = caller()
     return who.subject if who else ""
+
+
+def caller_side(settings: Settings) -> str:
+    """Whose rows the caller may see. It comes from the checked token, never from an argument."""
+    who = caller()
+    side = (who.claims or {}).get("side", "") if who else settings.side  # on stdio, the caller is you
+    if side not in SIDES:
+        raise ToolError("nobody has said which side you belong to, so there is nothing to show")
+    return side
 
 
 def need_scope(scope: str) -> None:

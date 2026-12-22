@@ -92,6 +92,8 @@ class Settings(BaseSettings):
     vault_address: str = "http://localhost:8200"
     vault_role_id: str = ""
     vault_secret_id: SecretStr = SecretStr("")
+    # Lab 33: whose rows you see over stdio, where nobody signs in: quillon, halvenwick or advisor ("" = none)
+    side: str = ""
 
 
 if __name__ == "__main__":
