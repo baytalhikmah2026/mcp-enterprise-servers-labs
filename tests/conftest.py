@@ -30,7 +30,10 @@ def settings(tmp_path: Path) -> Settings:
         watch_seconds=0,
         valkey_url="",
         cache_url="",
+        side="advisor",
         roles="advisor-lead",
+        purpose="valuation",
+        purposes="valuation,antitrust-review,recall-check",
     )
 
 

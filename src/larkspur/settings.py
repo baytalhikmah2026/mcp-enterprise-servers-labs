@@ -127,6 +127,9 @@ class Settings(BaseSettings):
     # Lab 42: who may use which tool, and your own roles over stdio, where nobody signs in ("" = none)
     policies_dir: Path = Path("policies")
     roles: str = ""
+    # Lab 43: what you need things for, sent with every call; and, over stdio, what you are cleared for
+    purpose: str = ""
+    purposes: str = ""
 
 
 if __name__ == "__main__":

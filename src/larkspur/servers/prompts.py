@@ -2,6 +2,7 @@
 
 The wording lives here, on the server, so every analyst and every AI app asks in the same approved way.
 """
+from collections.abc import Callable
 from typing import Annotated
 
 from mcp import MCPError
@@ -42,8 +43,8 @@ def one_of(argument: str, value: str, allowed: list[str]) -> None:
         )
 
 
-def register_prompts(mcp: MCPServer, documents: list[str]) -> None:
-    """Add the data room's prompts to the server. `documents` is the list the server may show."""
+def register_prompts(mcp: MCPServer, documents: Callable[[], list[str]]) -> None:
+    """Add the data room's prompts to the server. `documents` tells which ones this caller may see."""
 
     @mcp.prompt(title="Diligence question")
     def diligence_question(
@@ -54,7 +55,7 @@ def register_prompts(mcp: MCPServer, documents: list[str]) -> None:
         one_of("company", company, COMPANIES)
         if len(topic) > 200:
             raise MCPError(code=INVALID_PARAMS, message="topic must be 200 characters or fewer")
-        its_documents = ", ".join(name for name in documents if name.startswith(f"{company}/"))
+        its_documents = ", ".join(name for name in documents() if name.startswith(f"{company}/"))
         return [
             UserMessage(
                 f"Look into this topic at {company}: {topic}\n\n"
@@ -71,7 +72,7 @@ def register_prompts(mcp: MCPServer, documents: list[str]) -> None:
         framework: Annotated[str, Field(description="gdpr, eu-ai-act or dora")],
     ) -> list[UserMessage]:
         """First-pass review of one document against a short checklist, for a person to confirm."""
-        one_of("document", document, documents)
+        one_of("document", document, documents())
         one_of("framework", framework, list(FRAMEWORKS))
         checks = "\n".join(f"- {check}" for check in FRAMEWORKS[framework])
         return [

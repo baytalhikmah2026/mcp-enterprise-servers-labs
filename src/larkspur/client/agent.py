@@ -31,6 +31,7 @@ from larkspur.client.patient import PatientTransport
 from larkspur.llm import get_llm
 from larkspur.network import scopes_for
 from larkspur.middleware import RUN_ID
+from larkspur.security.context import PURPOSE
 from larkspur.security.guards import TASKS, fence, on_topic, suspicious
 from larkspur.security.tls import client_context
 from larkspur.settings import Settings
@@ -126,9 +127,9 @@ async def call_tool(mcp: Client, name: str, arguments: dict, seconds: float, met
     return result_text(result), not result.is_error
 
 
-async def prompt_messages(mcp: Client, name: str, arguments: dict[str, str]) -> list[dict]:
+async def prompt_messages(mcp: Client, name: str, arguments: dict[str, str], meta: dict) -> list[dict]:
     """Fetch a ready-made question from the server, in the format the model's chat API expects."""
-    prompt = await mcp.get_prompt(name, arguments)
+    prompt = await mcp.get_prompt(name, arguments, meta=meta)
     return [{"role": m.role, "content": m.content.text} for m in prompt.messages if isinstance(m.content, TextContent)]
 
 
@@ -143,7 +144,8 @@ async def run_agent(
     """Answer one question, or one of the server's prompts, calling the tools the model asks for."""
     settings = settings or Settings()
     server = server or load_server()
-    meta = {RUN_ID: str(uuid4())}  # one ID per question, sent with every call, so the log lines belong together
+    # Sent with every call: one ID per question, so the log lines belong together, and what the person needs it for
+    meta = {RUN_ID: str(uuid4()), PURPOSE: settings.purpose}
     llm = llm or get_llm(settings)  # Lab 4: the one place that knows where the model lives
     async with connect(server, settings) as mcp:
         listed = [t for t in (await mcp.list_tools()).tools if offered(t.name, settings.agent_tools)]
@@ -158,7 +160,7 @@ async def run_agent(
         messages = [{"role": "system", "content": SYSTEM.format(catalog=catalog)}]
         if prompt:
             try:
-                messages += await prompt_messages(mcp, prompt, prompt_arguments or {})
+                messages += await prompt_messages(mcp, prompt, prompt_arguments or {}, meta)
             except MCPError as error:
                 return f"The server refused the prompt {prompt!r}: {error}"
         if question:
@@ -215,6 +217,7 @@ def main() -> None:
     tools.add_argument("--task", choices=TASKS, help="what the agent is here for; decides which tools it gets")
     tools.add_argument("--tools", help="tool names separated by commas, or all (default: LARKSPUR_AGENT_TOOLS)")
     parser.add_argument("--login", action="store_true", help="sign in as yourself, in the browser")
+    parser.add_argument("--purpose", help="what you need it for: valuation, antitrust-review or recall-check")
     args = parser.parse_args()
     if not args.question and not args.prompt:
         parser.error("give a question or a --prompt")
@@ -222,6 +225,8 @@ def main() -> None:
     settings = Settings(login=args.login)
     if args.tools:
         settings.agent_tools = args.tools
+    if args.purpose:
+        settings.purpose = args.purpose
     if args.task:
         settings.agent_tools = ",".join(sorted(TASKS[args.task]))
     answer = anyio.run(run_agent, args.question, settings, load_server(args.server), args.prompt, prompt_arguments)

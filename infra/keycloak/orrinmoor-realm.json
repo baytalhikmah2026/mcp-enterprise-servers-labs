@@ -45,6 +45,18 @@
           "config": { "user.attribute": "side", "claim.name": "side", "access.token.claim": "true" }
         },
         {
+          "name": "purposes",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "purposes",
+            "claim.name": "purposes",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true"
+          }
+        },
+        {
           "name": "roles",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-usermodel-realm-role-mapper",
@@ -312,7 +324,7 @@
       "email": "maren@orrinmoor.test",
       "emailVerified": true,
       "enabled": true,
-      "attributes": { "side": ["advisor"] },
+      "attributes": { "side": ["advisor"], "purposes": ["valuation", "antitrust-review", "recall-check"] },
       "realmRoles": ["advisor-lead"],
       "credentials": [{"type": "password", "value": "${LARKSPUR_MAREN_PASSWORD}", "temporary": false}]
     },
@@ -323,7 +335,7 @@
       "email": "tobias@orrinmoor.test",
       "emailVerified": true,
       "enabled": true,
-      "attributes": { "side": ["advisor"] },
+      "attributes": { "side": ["advisor"], "purposes": ["antitrust-review", "recall-check"] },
       "realmRoles": ["clean-team"],
       "credentials": [{"type": "password", "value": "${LARKSPUR_TOBIAS_PASSWORD}", "temporary": false}]
     },
@@ -353,7 +365,7 @@
       "username": "service-account-larkspur-agent",
       "enabled": true,
       "serviceAccountClientId": "larkspur-agent",
-      "attributes": { "side": ["advisor"] },
+      "attributes": { "side": ["advisor"], "purposes": ["valuation", "recall-check"] },
       "realmRoles": ["clean-team"]
     }
   ]

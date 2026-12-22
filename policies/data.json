@@ -30,5 +30,40 @@
     "company_overview": "advisors",
     "batch_file": "everyone",
     "find_in_sources": "everyone"
+  },
+  "touches": {
+    "read_document": "dataroom://{document}",
+    "document_stats": "dataroom://{document}",
+    "document_stats_v2": "dataroom://{document}",
+    "compliance_review": "dataroom://{document}",
+    "key_figures": "dataroom://{company}/finance/q3-summary",
+    "fetch_file": "s3://deal-files/{key}"
+  },
+  "labels": {
+    "dataroom://shared/": { "side": "shared", "sensitivity": "open" },
+    "dataroom://quillon/": { "side": "quillon", "sensitivity": "internal" },
+    "dataroom://quillon/research/": {
+      "side": "quillon", "sensitivity": "clean-team", "purposes": ["valuation", "antitrust-review"]
+    },
+    "dataroom://halvenwick/": { "side": "halvenwick", "sensitivity": "internal" },
+    "dataroom://halvenwick/contracts/": {
+      "side": "halvenwick", "sensitivity": "clean-team", "purposes": ["valuation", "recall-check"]
+    },
+    "s3://deal-files/shared/": { "side": "shared", "sensitivity": "open" },
+    "s3://deal-files/quillon/": { "side": "quillon", "sensitivity": "internal" },
+    "s3://deal-files/quillon/contracts/": {
+      "side": "quillon", "sensitivity": "clean-team", "purposes": ["valuation"]
+    },
+    "s3://deal-files/halvenwick/": { "side": "halvenwick", "sensitivity": "internal" },
+    "s3://deal-files/halvenwick/contracts/": {
+      "side": "halvenwick", "sensitivity": "clean-team", "purposes": ["valuation", "recall-check"]
+    },
+    "library://shared/": { "side": "shared", "sensitivity": "open" },
+    "library://quillon/": {
+      "side": "quillon", "sensitivity": "clean-team", "purposes": ["valuation", "antitrust-review"]
+    },
+    "library://halvenwick/": { "side": "halvenwick", "sensitivity": "internal" },
+    "plant://": { "side": "halvenwick", "sensitivity": "internal" },
+    "finance://schema/": { "side": "shared", "sensitivity": "open" }
   }
 }

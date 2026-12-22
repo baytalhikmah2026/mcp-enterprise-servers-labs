@@ -21,6 +21,7 @@ from larkspur.logs import setup_logging
 from larkspur.middleware import record_requests
 from larkspur.security.auth import caller_side, token_rules
 from larkspur.security.gate import Gate
+from larkspur.security.labels import may_see
 from larkspur.settings import Settings
 from larkspur.stores.files import FileCard, FileStore, NoSuchFile
 
@@ -63,7 +64,8 @@ def build_server(
     async def list_files() -> list[FileCard]:
         """Every file you may see, with its size and type."""
         async with file_store():
-            return await store.list(caller_side(settings))
+            cards = await store.list(caller_side(settings))
+        return [card for card in cards if may_see(f"s3://{settings.s3_bucket}/{card.key}")]
 
     @mcp.tool(annotations=READ_ONLY, structured_output=False)
     async def fetch_file(

@@ -19,6 +19,7 @@ from larkspur.logs import setup_logging
 from larkspur.middleware import record_requests
 from larkspur.security.auth import caller_side, token_rules
 from larkspur.security.gate import Gate
+from larkspur.security.labels import may_see
 from larkspur.settings import Settings
 from larkspur.stores.vectors import Hit, VectorStore
 
@@ -74,11 +75,12 @@ def build_server(
         """Find passages in the research library that are about the same thing as the question, even in other words."""
         side = caller_side(settings)
         try:
-            hits = await library["store"].search(side, await embedder.question(question), limit)
+            hits = await library["store"].search(side, await embedder.question(question), 20)
         except Exception as error:  # the model, the network or the library: the caller can't tell them apart
             log.error("search_by_meaning: %s: %s", type(error).__name__, error)
             raise ToolError("the research library can't answer right now; try again in a moment") from None
-        close = [hit for hit in hits if hit.score >= settings.min_score]
+        allowed = [hit for hit in hits if may_see(f"library://{hit.document}")]
+        close = [hit for hit in allowed if hit.score >= settings.min_score][:limit]
         log.info("search_by_meaning: %d of %d passages are close enough", len(close), len(hits))
         return close
 

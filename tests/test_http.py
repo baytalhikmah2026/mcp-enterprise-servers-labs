@@ -20,7 +20,7 @@ class LetIn(TokenVerifier):
             subject="test",
             scopes=["dataroom:read"],
             resource=ADDRESS,
-            claims={"preferred_username": "test", "roles": ["clean-team"]},
+            claims={"preferred_username": "test", "side": "advisor", "roles": ["clean-team"]},
         )
 
 
@@ -63,7 +63,7 @@ def list_documents(web: TestClient, **headers: str):
 def test_a_normal_call_gets_an_answer(web):
     answer = list_documents(web)
     assert answer.status_code == 200
-    assert len(answer.json()["result"]["structuredContent"]["result"]) == 7
+    assert len(answer.json()["result"]["structuredContent"]["result"]) == 5  # without a purpose, two of the seven stay hidden
 
 
 def test_another_host_name_is_turned_away(web):

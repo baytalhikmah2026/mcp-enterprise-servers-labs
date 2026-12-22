@@ -13,6 +13,7 @@ from mcp.types import TextContent
 
 from larkspur.network import PORTS
 from larkspur.security.auth import caller
+from larkspur.security.context import CURRENT, PURPOSE
 from larkspur.security.exchange import swap_token
 from larkspur.security.tls import client_context
 from larkspur.settings import Settings
@@ -44,7 +45,7 @@ class Lake:
     async def ask(self, name: str, tool: str, arguments: dict[str, Any]) -> Any:
         """One question to one server. If it says no, its words are passed on."""
         async with self.open(name) as client:
-            answer = await client.call_tool(tool, arguments)
+            answer = await client.call_tool(tool, arguments, meta={PURPOSE: CURRENT.get().purpose})
         if answer.is_error:
             words = " ".join(block.text for block in answer.content if isinstance(block, TextContent))
             raise ToolError(words.removeprefix(f"Error executing tool {tool}: "))

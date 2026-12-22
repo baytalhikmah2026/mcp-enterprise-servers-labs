@@ -23,12 +23,15 @@ class CallerContext(BaseModel):
     certificate: str | None = Field(description="the computer's certificate, as the WAF checked it")
     side: str = Field(description="quillon, halvenwick or advisor; empty if nobody has said")
     roles: tuple[str, ...] = Field(description="the jobs they have here")
+    purpose: str = Field(description="what they say they need it for")
+    cleared_for: tuple[str, ...] = Field(description="the purposes that somebody has agreed to")
     token_age: int = Field(description="seconds since the sign-in office wrote the token")
     calls_last_minute: int = Field(description="how often this caller asked for data in the last 60 seconds")
     at: AwareDatetime = Field(description="when the request came in")
 
 
 # The context of the request that is being answered right now. Every request has its own.
+PURPOSE = "com.orrinmoor/purpose"  # the caller sends it next to the arguments, never inside them
 CURRENT: ContextVar[CallerContext | None] = ContextVar("caller_context", default=None)
 
 
@@ -65,12 +68,15 @@ def look(
     """Collect what we know about this request. Nothing in here comes from the arguments of the call."""
     token = caller()
     claims = (token.claims or {}) if token else {}
+    said = ((ctx.params or {}).get("_meta") or {}).get(PURPOSE, "")
     return CallerContext(
         user=claims.get("preferred_username", "") if token else "local",
         client_id=token.client_id if token else "local",
         certificate=certificate_name(ctx, settings),
         side=claims.get("side", "") if token else settings.side,
         roles=known(claims.get("roles", []) if token else comma_list(settings.roles)),
+        purpose=str(said) or ("" if token else settings.purpose),
+        cleared_for=tuple(claims.get("purposes", []) if token else comma_list(settings.purposes)),
         token_age=max(0, int(time.time()) - claims.get("iat", 0)) if token else 0,
         calls_last_minute=calls,
         at=datetime.now(UTC),

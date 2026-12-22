@@ -39,6 +39,8 @@ def test_closeness_looks_at_the_direction_only():
 @pytest.mark.anyio
 async def test_the_best_comes_first_and_far_away_ones_are_left_out(settings, library):
     assert await ask(settings, library, "advisor") == ["quillon/gel", "halvenwick/pump"]
+    settings.purpose = ""
+    assert await ask(settings, library, "advisor") == ["halvenwick/pump"]  # Quillon's research needs a purpose
 
 
 @pytest.mark.anyio

@@ -33,12 +33,13 @@ from larkspur.security.auth import caller, caller_id, need_scope, token_rules
 from larkspur.security.context import CURRENT, CallerContext
 from larkspur.security.crypto import CannotOpen, NoteLock
 from larkspur.security.exchange import swap_token
+from larkspur.security.gate import Gate
+from larkspur.security.labels import may_see
 from larkspur.security.paths import OutsideDataRoom, safe_path
 from larkspur.servers.catalogue import register_catalogue
 from larkspur.servers.figures import read_figures
 from larkspur.servers.prompts import register_prompts
 from larkspur.servers.search import find_lines
-from larkspur.security.gate import Gate
 from larkspur.settings import Settings
 from larkspur.watcher import watch_documents
 
@@ -144,6 +145,10 @@ def build_server(settings: Settings | None = None, verifier: TokenVerifier | Non
             await events.publish(ResourcesListChanged())
             await events.publish(ResourceUpdated(uri=HEALTH))
 
+    def visible() -> list[str]:
+        """The documents that the caller of this request may see. Everything that names documents asks here."""
+        return sorted(name for name in served if may_see(f"dataroom://{name}"))
+
     def open_document(document: str) -> str:
         """The text of one document, given as company/section/document."""
         try:
@@ -152,7 +157,7 @@ def build_server(settings: Settings | None = None, verifier: TokenVerifier | Non
             log.warning("blocked: %s", error)
             raise ToolError(str(error)) from None
         if not path.is_file():
-            raise unknown_document(document, served)
+            raise unknown_document(document, visible())
         return path.read_text(encoding="utf-8")
 
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
@@ -163,7 +168,7 @@ def build_server(settings: Settings | None = None, verifier: TokenVerifier | Non
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
     def list_documents() -> list[str]:
         """List every document in the data room as company/section/document."""
-        documents = sorted(served)
+        documents = visible()
         log.info("list_documents: %d documents", len(documents))
         return documents
 
@@ -194,7 +199,7 @@ def build_server(settings: Settings | None = None, verifier: TokenVerifier | Non
 
         Use this when you don't know which document to read, or when a document is long.
         """
-        hits = find_lines(query, served, open_document)
+        hits = find_lines(query, visible(), open_document)
         try:
             page, next_cursor = one_page(hits, cursor, settings.page_size)
         except ValueError:
@@ -272,14 +277,16 @@ def build_server(settings: Settings | None = None, verifier: TokenVerifier | Non
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
     async def index_room(ctx: Context) -> str:
         """Index every document and wait until it is done. Reports progress after each document."""
-        return await index_documents(served, open_document, settings.index_pause_seconds, ctx.report_progress)
+        return await index_documents(visible(), open_document, settings.index_pause_seconds, ctx.report_progress)
 
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
     async def start_indexing() -> JobStatus:
         """Start indexing in the background and return a ticket at once. Ask job_status how it is going."""
 
+        documents = visible()  # decided now: the job goes on when this request is over
+
         async def work(report) -> str:
-            return await index_documents(served, open_document, settings.index_pause_seconds, report)
+            return await index_documents(documents, open_document, settings.index_pause_seconds, report)
 
         job = jobs.start(work, caller_id())
         log.info("start_indexing: job %s", job.job_id)
@@ -310,8 +317,8 @@ def build_server(settings: Settings | None = None, verifier: TokenVerifier | Non
         log.info("partner_filing: %s", company)
         return answer.text
 
-    register_prompts(mcp, served)
-    register_catalogue(mcp, served, open_document)
+    register_prompts(mcp, visible)
+    register_catalogue(mcp, visible, open_document)
 
     return mcp
 

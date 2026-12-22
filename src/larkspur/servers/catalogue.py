@@ -22,7 +22,7 @@ def suggest(documents: list[str], name: str, chosen: dict[str, str]) -> list[str
     return sorted(values)
 
 
-def register_catalogue(mcp: MCPServer, documents: list[str], read: Callable[[str], str]) -> None:
+def register_catalogue(mcp: MCPServer, documents: Callable[[], list[str]], read: Callable[[str], str]) -> None:
     """Add the address templates and the suggestions. `read` is the server's own checked reader."""
 
     @mcp.resource("dataroom://{company}/{section}/{doc}{?version}", name="document", title="One document",
@@ -41,7 +41,7 @@ def register_catalogue(mcp: MCPServer, documents: list[str], read: Callable[[str
                   mime_type="text/markdown")
     def section_index(company: str, section: str) -> str:
         """The documents in one section, with their titles and lengths."""
-        found = [d for d in documents if d.startswith(f"{company}/{section}/")]
+        found = [d for d in documents() if d.startswith(f"{company}/{section}/")]
         if not found:
             raise ResourceNotFoundError(f"no section called {company}/{section}")
         lines = [f"# Index of {company}/{section}", "", "| Document | Title | Words |", "|---|---|---|"]
@@ -60,9 +60,9 @@ def register_catalogue(mcp: MCPServer, documents: list[str], read: Callable[[str
         """Suggest values for a half-filled address or prompt, only from documents we already show."""
         chosen = (context.arguments if context else None) or {}
         if isinstance(ref, PromptReference):
-            values = {"company": COMPANIES, "document": sorted(documents)}.get(argument.name, [])
+            values = {"company": COMPANIES, "document": documents()}.get(argument.name, [])
         elif argument.name in PARTS:
-            values = suggest(documents, argument.name, chosen)
+            values = suggest(documents(), argument.name, chosen)
         else:
             values = []
         return Completion(values=[v for v in values if v.startswith(argument.value)])
