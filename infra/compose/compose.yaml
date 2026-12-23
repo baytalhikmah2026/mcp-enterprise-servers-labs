@@ -19,6 +19,9 @@ volumes:
   c5-step-ca-data:
     name: c5-step-ca-data
 
+  # Our finished images (Lab 52).
+  c5-registry-data:
+    name: c5-registry-data
   # The WAF's copies of its certificates (Lab 29).
   c5-waf-certs:
     name: c5-waf-certs
@@ -515,5 +518,22 @@ services:
       gateway:
         condition: service_healthy
     healthcheck:
+      interval: 5s
+    restart: unless-stopped
+
+  # Our own shelf for finished images (profile "registry"). Only this computer can reach it.
+  registry:
+    image: registry:3.1.4@sha256:5899cc96578f6bebce9d7cf8a910ced5f15b42ca5914544d2552ba8e89cfb92a
+    container_name: c5-registry
+    profiles: [registry]
+    networks: [c5-edge]
+    ports:
+      - "127.0.0.1:5005:5000"
+    environment:
+      OTEL_TRACES_EXPORTER: none
+    volumes:
+      - c5-registry-data:/var/lib/registry
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://localhost:5000/v2/"]
       interval: 5s
     restart: unless-stopped

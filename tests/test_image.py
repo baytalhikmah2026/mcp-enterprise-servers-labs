@@ -17,6 +17,12 @@ def test_nobody_runs_as_root():
     assert users and int(users[-1]) > 0
 
 
+def test_the_box_has_no_shell():
+    assert STAGES[-1][0].startswith("gcr.io/distroless/")
+    last_stage = DOCKERFILE[DOCKERFILE.rindex("\nFROM ") :]
+    assert "RUN" not in last_stage  # there is nothing in there that could run it
+
+
 def test_only_named_files_get_in():
     rules = [line for line in Path(".dockerignore").read_text(encoding="utf-8").splitlines() if line and line[0] != "#"]
     assert rules[0] == "*"
