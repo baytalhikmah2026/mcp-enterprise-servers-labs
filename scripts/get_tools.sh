@@ -32,6 +32,8 @@ for tool in "$@"; do
   cosign) at=$GITHUB/sigstore/cosign/releases/download/v3.1.7 && get cosign "$at/cosign-$os-$arch" $at/cosign_checksums.txt ;;
   syft) at=$GITHUB/anchore/syft/releases/download/v1.58.0 && get syft "$at/syft_1.58.0_${os}_$arch.tar.gz" $at/syft_1.58.0_checksums.txt ;;
   grype) at=$GITHUB/anchore/grype/releases/download/v0.124.0 && get grype "$at/grype_0.124.0_${os}_$arch.tar.gz" $at/grype_0.124.0_checksums.txt ;;
+  terraform) at=https://releases.hashicorp.com/terraform/1.17.3 && get terraform "$at/terraform_1.17.3_${os}_$arch.zip" $at/terraform_1.17.3_SHA256SUMS ;;
+  kubectl) at=https://dl.k8s.io/release/v1.36.4/bin/$os/$arch && get kubectl $at/kubectl $at/kubectl.sha256 ;;
   *) echo "I don't know a tool named $tool" && exit 1 ;;
   esac
 done

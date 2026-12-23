@@ -1,0 +1,2 @@
+# Seen from inside the cluster, "localhost:5005" is our registry's container.
+[host."http://c5-registry:5000"]

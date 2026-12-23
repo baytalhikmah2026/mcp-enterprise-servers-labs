@@ -23,3 +23,7 @@ reports/
 
 # Test coverage data
 .coverage
+
+# Terraform's working folders, and any state that lands here by accident
+.terraform/
+*.tfstate*
