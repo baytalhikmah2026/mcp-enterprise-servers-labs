@@ -37,6 +37,9 @@ volumes:
   # The supply chain, as a graph (Lab 36).
   c5-neo4j-data:
     name: c5-neo4j-data
+  # The software chip's memory, with its key (Lab 72).
+  c5-toolbox-state:
+    name: c5-toolbox-state
 
 # What our own Python services have in common: one image, built from the Dockerfile, and very few rights.
 x-larkspur: &larkspur
@@ -538,3 +541,45 @@ services:
       test: [CMD, wget, -q, -O, /dev/null, "http://localhost:5000/v2/"]
       interval: 5s
     restart: unless-stopped
+
+  # The toolbox (profile "toolbox"): Linux tools, and a TPM made of software. Nobody can reach it from outside.
+  toolbox:
+    image: c5-toolbox:1
+    build:
+      context: ../..
+      dockerfile: infra/toolbox/Dockerfile
+    container_name: c5-toolbox
+    profiles: [toolbox]
+    command: [/tools/chip.sh, start]
+    init: true
+    networks: [c5-internal]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - c5-toolbox-state:/state
+      - ../toolbox:/tools:ro
+      - ../../src:/app/src:ro
+      - ../../examples:/app/examples:ro
+      - ../../var/attestation:/evidence
+    healthcheck:
+      test: [CMD, test, -s, /evidence/chip.pem]
+      interval: 2s
+    restart: unless-stopped
+
+  # The verifier (profile "verifier"): the same tools in a room of its own. Started for one question at a time.
+  verifier:
+    image: c5-toolbox:1
+    profiles: [verifier]
+    entrypoint: [python, -m, larkspur.security.verifier]
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ../../src:/app/src:ro
+      - ../attestation:/app/infra/attestation:ro
+      - ../../var/attestation:/evidence
+      - ../../var/questions:/questions
+      - ${HOME}/.config/larkspur/verifier.key:/run/verifier.key:ro
