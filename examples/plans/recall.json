@@ -1,0 +1,7 @@
+{
+  "steps": [
+    {"id": "s1", "tool": "finance__batch_report", "arguments": {"batch": "HV-0417"}, "why": "who made it, and what is it?"},
+    {"id": "s2", "tool": "graph__what_depends_on", "arguments": {"name": "$s1.supplier"}, "why": "what else hangs on this supplier"},
+    {"id": "s3", "tool": "graph__suppliers_of", "arguments": {"name": "$s1.part"}, "why": "who else is behind this part"}
+  ]
+}

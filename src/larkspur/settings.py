@@ -166,6 +166,9 @@ class Settings(BaseSettings):
     # Lab 67: the numbers desk, an agent of its own, and how long the lead waits for it
     numbers_desk_secret: SecretStr = SecretStr("")
     desk_seconds: float = 120
+    # Lab 68: the planner's team, and how many plans it may write for one question
+    plan_servers: str = "larkspur-finance,larkspur-graph"
+    plan_tries: int = 3
 
 
 if __name__ == "__main__":

@@ -1,0 +1,8 @@
+{
+  "steps": [
+    {"id": "s1", "tool": "graph__what_depends_on", "arguments": {"name": "$s2.supplier"}, "why": "needs the supplier first"},
+    {"id": "s2", "tool": "finance__batch_report", "arguments": {"batch": "$s1.result"}, "why": "needs the batch first"},
+    {"id": "s3", "tool": "finance__cancel_batch", "arguments": {"batch": "HV-0417"}, "why": "sounds useful"},
+    {"id": "s4", "tool": "finance__batch_report", "arguments": {"number": "417"}, "why": "roughly the right number"}
+  ]
+}
