@@ -14,7 +14,23 @@ spec:
   template:
     metadata:
       labels: {app: dataroom, color: blue}
-      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "9101"} # please read our numbers here
+      annotations:
+        prometheus.io/scrape: "true" # please read our numbers here
+        prometheus.io/port: "9101"
+        # For the vault's messenger: bring our keys before we start, and put them where our settings look for them.
+        vault.hashicorp.com/agent-inject: "true"
+        vault.hashicorp.com/agent-pre-populate-only: "true" # once is enough; no helper has to stay
+        vault.hashicorp.com/role: dataroom
+        vault.hashicorp.com/agent-service-account-token-volume-name: pass
+        vault.hashicorp.com/secret-volume-path: /tmp/.config/larkspur
+        vault.hashicorp.com/agent-inject-file-keys: larkspur.env
+        vault.hashicorp.com/agent-inject-secret-keys: secret/data/larkspur/dataroom
+        vault.hashicorp.com/agent-inject-template-keys: |
+          {{- with secret "secret/data/larkspur/dataroom" }}
+          {{- range $name, $value := .Data.data }}
+          {{ $name }}={{ $value }}
+          {{- end }}
+          {{- end }}
     spec:
       serviceAccountName: dataroom
       securityContext:
@@ -58,8 +74,6 @@ spec:
           args: [dataroom]
           ports:
             - {name: http, containerPort: 8101}
-          envFrom:
-            - secretRef: {name: larkspur-env}
           env: # the same settings as in Compose, seen from in here
             - {name: LARKSPUR_HTTP_HOST, value: 0.0.0.0}
             - {name: LARKSPUR_BEHIND_WAF, value: "true"}
@@ -96,6 +110,10 @@ spec:
           persistentVolumeClaim: {claimName: documents, readOnly: true}
         - name: records
           persistentVolumeClaim: {claimName: records}
+        - name: pass # our ID from Kubernetes, good for ten minutes and only at the vault's door
+          projected:
+            sources:
+              - serviceAccountToken: {path: token, audience: vault, expirationSeconds: 600}
         - name: policies
           configMap: {name: policies}
         - name: opa

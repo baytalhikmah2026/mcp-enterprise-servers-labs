@@ -1,0 +1,53 @@
+# The finance server, made from the same file as the data room. It needs no keys from us: it fetches its own logins.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../dataroom.yaml
+  - account.yaml
+patches:
+  - target: {kind: ServiceAccount, name: dataroom}
+    patch: |
+      $patch: delete
+      apiVersion: v1
+      kind: ServiceAccount
+      metadata: {name: dataroom}
+  - target: {kind: Service}
+    options: {allowNameChange: true}
+    patch: |
+      - {op: replace, path: /metadata/name, value: finance}
+      - {op: replace, path: /spec/selector, value: {app: finance}}
+      - {op: replace, path: /spec/ports/0/port, value: 8102}
+  - target: {kind: Deployment}
+    options: {allowNameChange: true}
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: finance}
+      spec:
+        selector:
+          matchLabels: {$patch: replace, app: finance}
+        template:
+          metadata:
+            labels: {$patch: replace, app: finance}
+            annotations:
+              $patch: replace
+              prometheus.io/scrape: "true"
+              prometheus.io/port: "9101"
+          spec:
+            serviceAccountName: finance
+            containers:
+              - name: dataroom
+                args: [finance]
+                ports:
+                  - {$patch: replace}
+                  - {name: http, containerPort: 8102}
+                env:
+                  - {name: LARKSPUR_POSTGRES_URL, value: "postgresql://postgres:5432/larkspur"}
+                  - {name: LARKSPUR_VAULT_ADDRESS, value: "http://vault.vault:8200"}
+                  - {name: LARKSPUR_VAULT_TOKEN_FILE, value: /var/run/secrets/vault/token}
+                  # No visitors yet: only we operators come in, through kubectl, without a token.
+                  - {name: LARKSPUR_BEHIND_WAF, value: "false"}
+                  - {name: LARKSPUR_SIDE, value: advisor}
+                  - {name: LARKSPUR_ROLES, value: clean-team}
+                volumeMounts:
+                  - {name: pass, mountPath: /var/run/secrets/vault, readOnly: true}

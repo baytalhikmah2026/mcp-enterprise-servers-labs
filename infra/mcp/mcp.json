@@ -19,6 +19,13 @@
       "protocolEra": "modern",
       "connectionTimeout": 60000
     },
+    "larkspur-finance-cluster": {
+      "type": "stdio",
+      "command": "scripts/in_cluster.sh",
+      "args": ["finance"],
+      "protocolEra": "modern",
+      "connectionTimeout": 60000
+    },
     "larkspur-ip-library": {
       "type": "stdio",
       "command": "uv",

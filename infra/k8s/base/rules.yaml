@@ -67,3 +67,17 @@ spec:
         - source: {principals: [cluster.local/ns/monitoring/sa/prometheus-server]}
       to:
         - operation: {ports: ["9101"]}
+---
+# The finance server has no visitors yet. Only the meter may read its numbers.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: meter-to-finance
+spec:
+  selector:
+    matchLabels: {app: finance}
+  rules:
+    - from:
+        - source: {principals: [cluster.local/ns/monitoring/sa/prometheus-server]}
+      to:
+        - operation: {ports: ["9101"]}

@@ -95,6 +95,7 @@ class Settings(BaseSettings):
     vault_address: str = "http://localhost:8200"
     vault_role_id: str = ""
     vault_secret_id: SecretStr = SecretStr("")
+    vault_token_file: Path | None = None  # Lab 57: in the cluster, a pass from Kubernetes takes the place of these two
     # Lab 33: whose rows you see over stdio, where nobody signs in: quillon, halvenwick or advisor ("" = none)
     side: str = ""
     # Lab 34: the research library, searched by meaning

@@ -36,9 +36,12 @@ class DatabaseLogins:
 
     def fetch(self) -> tuple[str, str]:
         vault = hvac.Client(url=self.settings.vault_address, timeout=5)
-        vault.auth.approle.login(
-            role_id=self.settings.vault_role_id, secret_id=self.settings.vault_secret_id.get_secret_value()
-        )
+        if self.settings.vault_token_file:  # in the cluster: "here's my pass, ask Kubernetes whether it's real"
+            vault.auth.kubernetes.login(role="finance", jwt=self.settings.vault_token_file.read_text())
+        else:
+            vault.auth.approle.login(
+                role_id=self.settings.vault_role_id, secret_id=self.settings.vault_secret_id.get_secret_value()
+            )
         lease = vault.secrets.database.generate_credentials(name=self.role)
         log.info("a new database login: %s, good for %d minutes", lease["data"]["username"], lease["lease_duration"] // 60)
         return lease["data"]["username"], lease["data"]["password"]
