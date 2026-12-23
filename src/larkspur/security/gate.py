@@ -14,7 +14,7 @@ from mcp.types import (
 from larkspur.middleware import RUN_ID, how_it_ended
 from larkspur.security.audit import Logbook
 from larkspur.security.auth import caller, caller_id
-from larkspur.security.context import CURRENT, CallerContext, Pace, look
+from larkspur.security.context import CURRENT, CallerContext, SharedPace, look
 from larkspur.security.labels import SEES, Labels, may_see
 from larkspur.security.policy import DECISION, Decision, Policy
 from larkspur.security.redact import redact
@@ -49,7 +49,7 @@ class Gate(MethodMiddleware):
     def __init__(self, settings: Settings, server: str, still_there: Callable[[str], bool] = lambda uri: True) -> None:
         self.settings, self.server = settings, server
         self.still_there = still_there  # what was withdrawn isn't mentioned any more
-        self.pace = Pace()
+        self.pace = SharedPace(settings, server)
         self.regions = AddressBook(settings.regions_file)
         self.labels = Labels(settings.policies_dir)
         self.policy = Policy(settings)
@@ -58,7 +58,7 @@ class Gate(MethodMiddleware):
     async def __call__(self, ctx: ServerRequestContext, call_next: CallNext) -> HandlerResult:
         if ctx.request_id is None or ctx.method == "server/discover":  # a notice, or "which protocol do you speak?"
             return await call_next(ctx)
-        who = look(ctx, self.settings, self.pace.count(caller_id(), new=ctx.method in DATA), self.regions)
+        who = look(ctx, self.settings, await self.pace.count(caller_id(), new=ctx.method in DATA), self.regions)
         decision, reason = await self.may_they(ctx, who)
         if reason or ctx.method in DATA:
             try:

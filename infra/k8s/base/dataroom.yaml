@@ -9,12 +9,12 @@ kind: Deployment
 metadata:
   name: dataroom-blue # why it has a colour: Lab 59
 spec:
-  replicas: 1
   selector:
     matchLabels: {app: dataroom, color: blue}
   template:
     metadata:
       labels: {app: dataroom, color: blue}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "9101"} # please read our numbers here
     spec:
       serviceAccountName: dataroom
       securityContext:
@@ -63,6 +63,7 @@ spec:
           env: # the same settings as in Compose, seen from in here
             - {name: LARKSPUR_HTTP_HOST, value: 0.0.0.0}
             - {name: LARKSPUR_BEHIND_WAF, value: "true"}
+            - {name: LARKSPUR_METRICS_PORT, value: "9101"} # the numbers have a door of their own
             - {name: LARKSPUR_SERVER_TLS, value: "false"} # in here, the mesh encrypts the line and checks who's calling
             - {name: LARKSPUR_KEYCLOAK_ADDRESS, value: "http://keycloak:8080/realms/orrinmoor"}
             - {name: LARKSPUR_PARTNER_ADDRESS, value: "http://partner-api:8190"}

@@ -60,3 +60,10 @@ spec:
   rules:
     - from:
         - source: {principals: [cluster.local/ns/larkspur/sa/switchboard]}
+      to:
+        - operation: {ports: ["8101"]}
+    # The meter may read the numbers, and nothing else.
+    - from:
+        - source: {principals: [cluster.local/ns/monitoring/sa/prometheus-server]}
+      to:
+        - operation: {ports: ["9101"]}

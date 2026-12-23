@@ -1,0 +1,20 @@
+# How many copies of the data room? As many as the number of bytes needs that we hand to AI models.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: dataroom
+spec:
+  scaleTargetRef: {name: dataroom-blue}
+  minReplicaCount: 1
+  maxReplicaCount: 4
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleDown: {stabilizationWindowSeconds: 60} # wait a minute before a copy goes: the next wave may be close
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: http://prometheus-server.monitoring
+        query: sum(rate(larkspur_answer_bytes_sum{app="dataroom", color="blue"}[1m]))
+        threshold: "4000" # bytes per second that one copy should carry
+        ignoreNullValues: "false" # no number isn't the same as "nothing to do"

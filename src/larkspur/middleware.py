@@ -7,7 +7,7 @@ from mcp import MCPError
 from mcp.server import CallNext, HandlerResult, ServerRequestContext
 from pydantic import BaseModel, ValidationError
 
-from larkspur.metrics import TOOL_CALLS, TOOL_LATENCY
+from larkspur.metrics import ANSWER_BYTES, TOOL_CALLS, TOOL_LATENCY
 from larkspur.security.auth import caller
 
 log = logging.getLogger(__name__)
@@ -27,16 +27,22 @@ def how_it_ended(result: HandlerResult) -> str:
     return "refused" if ": " in text else "failed"  # a refusal gives its reason after a colon, a crash gives none
 
 
+def bytes_for_the_model(result: HandlerResult) -> int:
+    """How much the model gets to read. About four bytes are one token, in English at least."""
+    answer = result.model_dump(by_alias=True) if isinstance(result, BaseModel) else result or {}
+    return sum(len((part.get("text") or "").encode()) for part in answer.get("content") or [])
+
+
 async def record_requests(ctx: ServerRequestContext, call_next: CallNext) -> HandlerResult:
     """Write one log line per request, and count and time the tool calls."""
     if ctx.request_id is None:  # a notification: nobody waits for an answer
         return await call_next(ctx)
     params = ctx.params or {}
     meta = params.get("_meta") or {}
-    started, outcome = time.perf_counter(), "error"
+    started, outcome, size = time.perf_counter(), "error", 0
     try:
         result = await call_next(ctx)
-        outcome = how_it_ended(result)
+        outcome, size = how_it_ended(result), bytes_for_the_model(result)
         return result
     except MCPError as error:
         outcome = f"error {error.code}"
@@ -68,4 +74,5 @@ async def record_requests(ctx: ServerRequestContext, call_next: CallNext) -> Han
             fields["tool"] = params.get("name")
             TOOL_CALLS.labels(tool=tool, outcome=outcome).inc()
             TOOL_LATENCY.labels(tool=tool).observe(seconds)
+            ANSWER_BYTES.labels(tool=tool).observe(size)
         log.info("request", extra={"fields": fields})

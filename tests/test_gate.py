@@ -1,10 +1,11 @@
 """The gate: what it knows about a caller, and whom it turns away although their token is good."""
+import anyio
 import pytest
 from starlette.testclient import TestClient
 from test_auth import token, verifier  # noqa: F401  (a fixture from there)
 from test_http import call_tool
 
-from larkspur.security.context import Pace
+from larkspur.security.context import Pace, SharedPace
 from larkspur.servers.http import create_app
 
 OUR_COMPUTER = {"X-SSL-Client-Verify": "SUCCESS", "X-SSL-Client-DN": "CN=agent", "X-Real-IP": "192.0.2.44"}
@@ -66,3 +67,12 @@ def test_the_pace_forgets_after_a_minute(monkeypatch):
     assert [pace.count("ada", new=True) for _ in range(3)] == [1, 2, 3]
     now[0] = 61
     assert pace.count("ada", new=False) == 0
+
+
+def test_without_valkey_each_copy_counts_for_itself(settings):
+    pace = SharedPace(settings.model_copy(update={"valkey_url": "redis://localhost:1"}), "dataroom")
+
+    async def three_calls():
+        return [await pace.count("ada", new=True) for _ in range(3)]
+
+    assert anyio.run(three_calls) == [1, 2, 3]

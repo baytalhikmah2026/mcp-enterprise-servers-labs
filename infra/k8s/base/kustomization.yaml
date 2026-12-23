@@ -10,6 +10,7 @@ resources:
   - waf.yaml
   - mesh.yaml
   - rules.yaml
+  - scaling.yaml
 configMapGenerator: # each name gets a fingerprint, so a changed rule restarts the pods that use it
   - name: policies
     files:

@@ -1,4 +1,5 @@
 """The caller's context: everything we can check about one request, collected in one place."""
+import logging
 import re
 import time
 from collections import deque
@@ -7,10 +8,17 @@ from datetime import UTC, datetime
 
 from mcp.server import ServerRequestContext
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from redis.asyncio import Redis
+from redis.asyncio.retry import Retry
+from redis.backoff import NoBackoff
+from redis.exceptions import RedisError
 
 from larkspur.security.auth import caller
+from larkspur.security.ratelimit import CircuitBreaker
 from larkspur.security.regions import INSIDE, AddressBook, Region
 from larkspur.settings import Settings, comma_list
+
+log = logging.getLogger(__name__)
 
 
 class CallerContext(BaseModel):
@@ -51,6 +59,41 @@ class Pace:
         if new:
             calls.append(now)
         return len(calls)
+
+
+# One list of times per caller, in Valkey. In one go, so two copies can't get in each other's way.
+COUNT = """
+local clock = redis.call('TIME')
+local now = clock[1] * 1000000 + clock[2]
+redis.call('ZREMRANGEBYSCORE', KEYS[1], 0, now - 60000000)
+if ARGV[1] == '1' then redis.call('ZADD', KEYS[1], now, clock[1] .. '.' .. clock[2]) end
+redis.call('EXPIRE', KEYS[1], 60)
+return redis.call('ZCARD', KEYS[1])
+"""
+
+
+class SharedPace:
+    """The same count for all copies of a server together. Without Valkey, each copy counts for itself."""
+
+    def __init__(self, settings: Settings, server: str) -> None:
+        self.server, self.own = server, Pace()
+        self.script = None
+        if settings.valkey_url:
+            valkey = Redis.from_url(settings.valkey_url, socket_timeout=0.5, retry=Retry(NoBackoff(), 0))
+            self.script = valkey.register_script(COUNT)
+        self.breaker = CircuitBreaker()
+
+    async def count(self, who: str, new: bool) -> int:
+        here = self.own.count(who, new)
+        if self.script and self.breaker.closed():
+            try:
+                everywhere = await self.script(keys=[f"pace:{self.server}:{who}"], args=[int(new)])
+                self.breaker.worked()
+                return max(here, int(everywhere))
+            except (RedisError, OSError) as error:
+                self.breaker.failed()
+                log.warning("counting alone, Valkey can't be reached: %s", type(error).__name__)
+        return here
 
 
 def certificate_name(ctx: ServerRequestContext, settings: Settings) -> str | None:

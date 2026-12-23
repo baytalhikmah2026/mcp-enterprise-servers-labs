@@ -66,6 +66,7 @@ class Settings(BaseSettings):
     certs_dir: Path = Path("infra/certs/out")
     server_cert: str = "dataroom"
     server_tls: bool = True  # Lab 55: only off where a mesh encrypts the line and checks the caller
+    metrics_port: int = 0  # Lab 56: a door of its own for the numbers; 0 means there is none
     client_cert: str = "agent"
     # Lab 23: the list of certificates that no longer count ("" = don't check)
     revocation_list: str = "ca.crl"

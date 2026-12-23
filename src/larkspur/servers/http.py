@@ -14,7 +14,7 @@ import uvicorn
 from mcp.server import MCPServer
 from mcp.server.auth.provider import TokenVerifier
 from mcp.server.transport_security import TransportSecuritySettings
-from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest, start_http_server
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
@@ -68,6 +68,8 @@ def main(name: str = "dataroom") -> None:
     setup_logging(settings.log_level)
     build = import_module(f"larkspur.servers.{name.replace('-', '_')}").build_server
     tls = server_context(settings) if settings.server_tls else None
+    if settings.metrics_port:
+        start_http_server(settings.metrics_port)
     uvicorn.run(
         create_app(settings, build=build),
         host=settings.http_host,

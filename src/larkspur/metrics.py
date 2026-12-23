@@ -5,3 +5,7 @@ from prometheus_client import Counter, Histogram
 TOOL_CALLS = Counter("larkspur_tool_calls", "Tool calls, by tool and by how they ended", ["tool", "outcome"])
 CACHE_REQUESTS = Counter("larkspur_cache_requests", "Looks at the shelf, by server and result", ["server", "result"])
 TOOL_LATENCY = Histogram("larkspur_tool_latency_seconds", "How long tool calls took", ["tool"])
+ANSWER_BYTES = Histogram(
+    "larkspur_answer_bytes", "How much text our tools hand to a model", ["tool"],
+    buckets=[500, 1_000, 2_000, 5_000, 10_000, 20_000, 50_000, 100_000],
+)
