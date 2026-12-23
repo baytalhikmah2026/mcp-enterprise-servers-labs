@@ -9,7 +9,7 @@ import re
 from functools import cache
 from typing import Any
 
-from mcp.types import CallToolResult, ReadResourceResult, TextContent
+from mcp.types import CallToolResult, InputRequiredResult, ReadResourceResult, TextContent
 
 PATTERNS = {
     "EMAIL": re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"),
@@ -97,6 +97,11 @@ def in_block(text: str, how: str, personal: bool) -> str:
 def redact(answer: Any, how: str, personal: bool) -> Any:
     """Cover the personal data in an answer, in every place where it can be: text, data, documents, prompts."""
     if how == "show":
+        return answer
+    if isinstance(answer, InputRequiredResult):  # not an answer yet, but a question to the person
+        for question in (answer.input_requests or {}).values():
+            if message := getattr(question.params, "message", None):
+                question.params.message = in_block(message, how, personal)
         return answer
     if isinstance(answer, CallToolResult):
         blocks = [block for block in answer.content if isinstance(block, TextContent)]

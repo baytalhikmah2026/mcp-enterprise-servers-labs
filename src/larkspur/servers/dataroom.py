@@ -7,6 +7,7 @@ Run:  uv run larkspur-dataroom
 """
 import logging
 import re
+import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
@@ -15,7 +16,7 @@ import anyio
 import httpx2
 from mcp.server import MCPServer
 from mcp.server.auth.provider import TokenVerifier
-from mcp.server.mcpserver import Context
+from mcp.server.mcpserver import Context, Elicit, ElicitationResult, RequestStateSecurity, Resolve
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.mcpserver.resources import FileResource
 from mcp.server.subscriptions import InMemorySubscriptionBus, ResourcesListChanged, ResourceUpdated
@@ -31,12 +32,13 @@ from larkspur.middleware import record_requests
 from larkspur.paging import one_page, split_parts
 from larkspur.report import BooksNotInOrder, Framework, Report, write_report
 from larkspur.schemas import DOCUMENT_PATTERN, Company, DocumentName, DocumentStats, KeyFigures, SearchPage
+from larkspur.security.approval import Approval, Outbox, Partner
 from larkspur.security.auth import caller, caller_id, need_scope, token_rules
 from larkspur.security.context import CURRENT, CallerContext
 from larkspur.security.crypto import CannotOpen, NoteLock
 from larkspur.security.exchange import swap_token
 from larkspur.security.gate import Gate
-from larkspur.security.labels import may_see
+from larkspur.security.labels import Labels, may_see
 from larkspur.security.paths import OutsideDataRoom, safe_path
 from larkspur.servers.catalogue import register_catalogue
 from larkspur.servers.figures import read_figures
@@ -75,6 +77,9 @@ def build_server(settings: Settings | None = None, verifier: TokenVerifier | Non
     settings = settings or Settings()
     room = settings.dataroom_dir.resolve()
     note_lock = NoteLock(settings.notes_key.get_secret_value(), settings.notes_key_old.get_secret_value())
+    outbox = Outbox(room, settings.outbox_dir, Labels(settings.policies_dir))
+    # The seal on open questions. Without a key of our own, a restart or a second copy doesn't recognise them.
+    key = settings.state_key.get_secret_value() or secrets.token_hex(32)
     jobs = JobRegistry(settings.job_ttl_seconds)
     events = InMemorySubscriptionBus()  # carries news from the server to everyone who subscribed
 
@@ -103,6 +108,7 @@ def build_server(settings: Settings | None = None, verifier: TokenVerifier | Non
         log_level=None,  # larkspur.logs decides what the log looks like
         token_verifier=verifier,
         auth=token_rules(settings) if verifier else None,
+        request_state_security=RequestStateSecurity(keys=[key], ttl=settings.answer_minutes * 60),
     )
 
     # Every Markdown document becomes a resource: dataroom://<company>/<section>/<document>
@@ -249,6 +255,21 @@ def build_server(settings: Settings | None = None, verifier: TokenVerifier | Non
         path.write_text(note_lock.lock(name, text), encoding="utf-8")
         log.info("write_note: %s (%d characters)", name, len(text))
         return f"saved note {name!r}"
+
+    async def ask_a_person(document: DocumentName, partner: Partner) -> Elicit[Approval]:
+        """Whoever may not send anything isn't asked, either."""
+        need_scope("dataroom:write")
+        return await outbox.ask(document, partner)
+
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, open_world_hint=True))
+    def share_document(
+        document: DocumentName,
+        partner: Annotated[Partner, Field(description="the company that gets it")],
+        answer: Annotated[ElicitationResult[Approval], Resolve(ask_a_person)],
+    ) -> str:
+        """Send one document of the data room to one of the two companies. A person is asked first."""
+        need_scope("dataroom:write")
+        return outbox.send(document, partner, answer, who=caller_id() or "local")
 
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
     def read_note(name: Annotated[str, Field(pattern=NOTE_NAME, description="the name it was saved under")]) -> str:

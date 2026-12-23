@@ -15,6 +15,8 @@ class Labels:
         self.touches: dict[str, str] = table["touches"]  # a tool or prompt, and the address it opens
         self.tools = frozenset(table["tools"])
         self.personal = {place for place, label in table["labels"].items() if label["sensitivity"] == "personal"}
+        closed = ("personal", "clean-team")  # what never goes to the other company, not even with a yes
+        self.stays = {place for place, label in table["labels"].items() if label["sensitivity"] in closed}
         self.places = sorted(table["labels"], key=len, reverse=True)  # the most exact place first
 
     def place_of(self, address: str) -> str | None:

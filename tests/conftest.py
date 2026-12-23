@@ -41,6 +41,7 @@ def settings(tmp_path: Path) -> Settings:
         _env_file=None,
         dataroom_dir=tmp_path / "dataroom",
         notes_dir=tmp_path / "notes",
+        outbox_dir=tmp_path / "outbox",
         audit_dir=tmp_path / "audit",
         compliance_dir=tmp_path / "compliance",
         notes_key=base64.b64encode(os.urandom(32)).decode(),

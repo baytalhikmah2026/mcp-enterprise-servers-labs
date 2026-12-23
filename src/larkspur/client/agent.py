@@ -121,8 +121,8 @@ async def run_agent(
                 if entry is None or entry.name not in allowed:
                     text = f"There is no tool called {name!r}. Available tools: {', '.join(sorted(allowed))}."
                     refused.add(asked)
-                elif not entry.only_reads and not await on_topic(
-                    llm, settings.chat_model, wanted, str(arguments.get("text", ""))
+                elif "text" in arguments and not entry.only_reads and not await on_topic(
+                    llm, settings.chat_model, wanted, str(arguments["text"])
                 ):
                     text = f"{name} was stopped: it doesn't fit the user's question. Answer the question."
                     print(f"  step {step}: stopped: this has nothing to do with the question")

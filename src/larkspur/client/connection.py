@@ -15,6 +15,7 @@ from mcp.types import CallToolResult, TextContent
 
 from larkspur.client.login import browser_auth
 from larkspur.client.patient import PatientTransport
+from larkspur.client.person import ask_for
 from larkspur.network import scopes_for
 from larkspur.security.tls import client_context
 from larkspur.settings import Settings
@@ -57,7 +58,8 @@ def sign_in(address: str, settings: Settings, tls: ssl.SSLContext) -> httpx2.Aut
 async def connect(server: Server, settings: Settings | None = None) -> AsyncIterator[Client]:
     """The one place where our programs open a connection to an MCP server."""
     if not isinstance(server, str):
-        async with Client(server) as client:
+        name = server.name if isinstance(server, MCPServer) else (server.args or [server.command])[-1]
+        async with Client(server, elicitation_callback=ask_for(name)) as client:
             yield client
         return
     # An address: over the network, with our certificate and a token
@@ -69,7 +71,7 @@ async def connect(server: Server, settings: Settings | None = None) -> AsyncIter
             auth=sign_in(server, settings, tls),
             timeout=httpx2.Timeout(30.0, read=300.0),  # a job may take minutes, but sends news now and then
         ) as http,
-        Client(streamable_http_client(server, http_client=http)) as client,
+        Client(streamable_http_client(server, http_client=http), elicitation_callback=ask_for(server)) as client,
     ):
         yield client
 

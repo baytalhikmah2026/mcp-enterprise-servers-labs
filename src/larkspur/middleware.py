@@ -15,8 +15,11 @@ RUN_ID = "com.orrinmoor/run-id"  # the agent sends the same value with every cal
 
 
 def how_it_ended(result: HandlerResult) -> str:
-    """ok, refused (a tool said no), turned_away (the gate said no), failed (a bug of ours), or unknown_tool."""
+    """ok, asked (a person has to say yes first), refused (a tool said no), turned_away (the gate said no),
+    failed (a bug of ours), or unknown_tool."""
     answer = result.model_dump(by_alias=True) if isinstance(result, BaseModel) else result or {}
+    if answer.get("resultType") == "input_required":
+        return "asked"
     if not answer.get("isError"):
         return "ok"
     text = (answer.get("content") or [{}])[0].get("text", "")
@@ -70,7 +73,7 @@ async def record_requests(ctx: ServerRequestContext, call_next: CallNext) -> Han
         }
         if ctx.method == "tools/call":
             # A made-up name must not become a new row in the metrics, or a caller could fill them up.
-            tool = params.get("name") if outcome in ("ok", "refused", "failed", "cancelled") else "unknown"
+            tool = params.get("name") if outcome in ("ok", "asked", "refused", "failed", "cancelled") else "unknown"
             fields["tool"] = params.get("name")
             TOOL_CALLS.labels(tool=tool, outcome=outcome).inc()
             TOOL_LATENCY.labels(tool=tool).observe(seconds)

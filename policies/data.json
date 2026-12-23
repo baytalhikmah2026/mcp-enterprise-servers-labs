@@ -36,13 +36,15 @@
     "list_memories": "advisors",
     "recall": "advisors",
     "remember": "advisors",
-    "forget_memory": "advisors"
+    "forget_memory": "advisors",
+    "share_document": "advisors"
   },
   "touches": {
     "read_document": "dataroom://{document}",
     "document_stats": "dataroom://{document}",
     "document_stats_v2": "dataroom://{document}",
     "compliance_review": "dataroom://{document}",
+    "share_document": "dataroom://{document}",
     "key_figures": "dataroom://{company}/finance/q3-summary",
     "fetch_file": "s3://deal-files/{key}"
   },

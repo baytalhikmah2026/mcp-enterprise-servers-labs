@@ -42,7 +42,7 @@ volumes:
 x-larkspur: &larkspur
   image: larkspur:0.6.1
   build: ../..
-  user: "1000:1000" # the first user on most Linux systems: you. The two folders in var/ belong to you.
+  user: "1000:1000" # the first user on most Linux systems: you. The folders in var/ belong to you.
   read_only: true
   tmpfs: [/tmp]
   cap_drop: [ALL]
@@ -56,6 +56,7 @@ x-larkspur: &larkspur
     - ../../infra/certs/out:/app/infra/certs/out:ro
     - ../../var/notes:/app/var/notes
     - ../../var/audit:/app/var/audit
+    - ../../var/outbox:/app/var/outbox
   env_file: ${HOME}/.config/larkspur/larkspur.env
   environment: &inside # the same settings as always, seen from inside the network
     LARKSPUR_HTTP_HOST: 0.0.0.0

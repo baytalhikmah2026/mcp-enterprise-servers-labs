@@ -159,6 +159,10 @@ class Settings(BaseSettings):
     memory_secret_id: SecretStr = SecretStr("")
     memory_run_hours: float = 24
     memory_long_days: float = 30
+    # Lab 66: what we send to the two companies, and the key that seals an open question while a person thinks about it
+    outbox_dir: Path = Path("var/outbox")
+    state_key: SecretStr = SecretStr("")
+    answer_minutes: float = 10
 
 
 if __name__ == "__main__":

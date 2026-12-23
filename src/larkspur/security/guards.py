@@ -17,6 +17,7 @@ READING = {
 TASKS = {
     "read-only": READING,
     "note-taking": READING | {"dataroom__read_note", "dataroom__write_note"},
+    "sharing": READING | {"dataroom__share_document"},  # Lab 66: and a person has to say yes every time
     "remembering": READING
     | {"finance__batch_report", "finance__customer_deliveries"}
     | {"memory__list_memories", "memory__recall", "memory__remember"},
