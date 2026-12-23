@@ -18,6 +18,8 @@ resource "helm_release" "prometheus" {
     }
     configmapReload = { prometheus = { resources = { requests = { memory = "10Mi" } } } }
 
+    serverFiles = { "alerting_rules.yml" = yamldecode(file("${path.module}/../../prometheus/alerts.yaml")) }
+
     # We only want to read pods that ask for it, with a note on the pod. The chart would read the whole cluster.
     scrapeConfigs = { for job in [
       "kubernetes-api-servers", "kubernetes-nodes", "kubernetes-nodes-cadvisor", "kubernetes-service-endpoints",

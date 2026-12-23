@@ -1,0 +1,66 @@
+# Four little stories for the four alarms. promtool plays them in a second, without waiting and without a cluster.
+rule_files: [alerts.yaml]
+evaluation_interval: 15s
+tests:
+  - name: a busy but normal morning wakes nobody up
+    interval: 15s
+    input_series:
+      - {series: 'larkspur_tool_calls_total{app="dataroom", tool="read_document", outcome="ok"}', values: "0+10x40"}
+      - {series: 'up{app="dataroom", color="blue"}', values: "1x40"}
+      - {series: 'up{app="dataroom", color="green"}', values: "1x40"}
+      - {series: 'up{app="dataroom", color="jobs"}', values: "1x40"}
+    alert_rule_test:
+      - {eval_time: 8m, alertname: AgentInALoop}
+      - {eval_time: 8m, alertname: ManyCallsRefused}
+      - {eval_time: 8m, alertname: HouseIsEmpty}
+
+  - name: an agent asks for the same thing twice a second
+    interval: 15s
+    input_series:
+      - {series: 'larkspur_tool_calls_total{app="dataroom", tool="read_document", outcome="ok"}', values: "0+30x40"}
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: AgentInALoop
+        exp_alerts:
+          - exp_labels: {tool: read_document}
+            exp_annotations:
+              summary: read_document was called 240 times in two minutes
+              action: "Find the caller in the logbook: scripts/audit.py show. An agent that asks the same thing again and again is stuck."
+
+  - name: every third call is turned away
+    interval: 15s
+    input_series:
+      - {series: 'larkspur_tool_calls_total{app="dataroom", tool="read_document", outcome="ok"}', values: "0+4x40"}
+      - {series: 'larkspur_tool_calls_total{app="dataroom", tool="read_document", outcome="turned_away"}', values: "0+2x40"}
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ManyCallsRefused
+        exp_alerts:
+          - exp_annotations:
+              summary: 33.33% of all calls end badly
+              action: "A new release? Send the visitors back first: scripts/switch.sh. Then read the log."
+
+  - name: green has disappeared, and answers have grown
+    interval: 15s
+    input_series:
+      - {series: 'up{app="dataroom", color="blue"}', values: "1x40"}
+      - {series: 'up{app="dataroom", color="green"}', values: "1x10 _x30"}
+      - {series: 'up{app="dataroom", color="jobs"}', values: "1x40"}
+      - {series: 'larkspur_answer_bytes_bucket{app="dataroom", tool="read_document", le="20000"}', values: "0+1x40"}
+      - {series: 'larkspur_answer_bytes_bucket{app="dataroom", tool="read_document", le="50000"}', values: "0+10x40"}
+      - {series: 'larkspur_answer_bytes_bucket{app="dataroom", tool="read_document", le="+Inf"}', values: "0+10x40"}
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: HouseIsEmpty
+        exp_alerts:
+          - exp_labels: {app: dataroom, color: green}
+            exp_annotations:
+              summary: No copy of green is answering
+              action: "kubectl -n larkspur get pods, then describe, then logs."
+      - eval_time: 9m
+        alertname: AnswersTooBig
+        exp_alerts:
+          - exp_labels: {tool: read_document}
+            exp_annotations:
+              summary: read_document hands out more than 20,000 bytes at once
+              action: "Models lose the thread in long texts. Has somebody raised LARKSPUR_MAX_DOC_CHARS?"

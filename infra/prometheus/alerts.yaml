@@ -1,0 +1,36 @@
+# When should somebody look up from their coffee? Four cases, and each one says what to do.
+groups:
+  - name: larkspur
+    rules:
+      - alert: AgentInALoop
+        expr: sum by (tool) (increase(larkspur_tool_calls_total{app="dataroom"}[2m])) > 150
+        for: 30s
+        annotations:
+          summary: "{{ $labels.tool }} was called {{ $value | printf \"%.0f\" }} times in two minutes"
+          action: "Find the caller in the logbook: scripts/audit.py show. An agent that asks the same thing again and again is stuck."
+
+      - alert: AnswersTooBig
+        expr: histogram_quantile(0.95, sum by (le, tool) (rate(larkspur_answer_bytes_bucket{app="dataroom"}[2m]))) > 20000
+        for: 2m
+        annotations:
+          summary: "{{ $labels.tool }} hands out more than 20,000 bytes at once"
+          action: "Models lose the thread in long texts. Has somebody raised LARKSPUR_MAX_DOC_CHARS?"
+
+      - alert: ManyCallsRefused
+        expr: >
+          sum(rate(larkspur_tool_calls_total{app="dataroom", outcome!="ok"}[2m]))
+          / sum(rate(larkspur_tool_calls_total{app="dataroom"}[2m])) > 0.2
+        for: 1m
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of all calls end badly"
+          action: "A new release? Send the visitors back first: scripts/switch.sh. Then read the log."
+
+      - alert: HouseIsEmpty
+        expr: >
+          absent(up{app="dataroom", color="blue"}) or absent(up{app="dataroom", color="green"})
+          or absent(up{app="dataroom", color="jobs"})
+          or max by (app, color) (up{app="dataroom"}) == 0
+        for: 1m
+        annotations:
+          summary: "No copy of {{ $labels.color }} is answering"
+          action: "kubectl -n larkspur get pods, then describe, then logs."

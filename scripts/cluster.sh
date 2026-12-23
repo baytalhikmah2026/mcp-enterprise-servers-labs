@@ -53,6 +53,7 @@ up)
   compose up -d prepare partner-api # the partner's stand-in isn't ours, so it stays outside
   certificates
   kubectl -n larkspur rollout restart deployment 2>/dev/null || true # running programs still have yesterday's certificates
+  kubectl kustomize --load-restrictor LoadRestrictionsNone infra/k8s/cockpit | kubectl apply -f -
   scripts/deploy.sh ;;
 books)
   books ;;

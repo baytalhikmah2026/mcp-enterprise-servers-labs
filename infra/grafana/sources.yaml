@@ -1,0 +1,9 @@
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy # Grafana asks Prometheus, not your browser
+    url: http://prometheus-server.monitoring
+    isDefault: true
+    jsonData: {timeInterval: 15s} # as often as Prometheus reads our numbers

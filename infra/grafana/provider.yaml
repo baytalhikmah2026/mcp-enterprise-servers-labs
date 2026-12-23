@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: larkspur
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false # whoever wants to change an instrument changes the file
+    options: {path: /etc/larkspur/dashboards}

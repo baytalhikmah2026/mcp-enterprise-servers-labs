@@ -1,0 +1,13 @@
+# The cockpit: Grafana, with everything it knows in files. Nobody has to click it together again.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+resources:
+  - grafana.yaml
+configMapGenerator:
+  - name: grafana-sources
+    files: [../../grafana/sources.yaml]
+  - name: grafana-provider
+    files: [../../grafana/provider.yaml]
+  - name: grafana-dashboards
+    files: [../../grafana/larkspur.json]
