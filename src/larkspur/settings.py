@@ -172,6 +172,9 @@ class Settings(BaseSettings):
     # Lab 69: whom our servers may ring when a job is done, and the secret we share with the deal desk
     receivers_file: Path = Path("infra/webhooks/receivers.toml")
     deal_desk_secret: SecretStr = SecretStr("")
+    # Lab 70: the analyst's team, and where its reports lie
+    analyst_servers: str = "larkspur-finance,larkspur-graph,larkspur-blobs,larkspur-memory"
+    reports_dir: Path = Path("var/reports")
 
 
 if __name__ == "__main__":

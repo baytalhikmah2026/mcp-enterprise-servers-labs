@@ -4,6 +4,7 @@ Run from the project folder:
   uv run python scripts/audit.py verify
   uv run python scripts/audit.py seal
   uv run python scripts/audit.py show supply-agreement
+  uv run python scripts/audit.py show --run <run_id>
 """
 import argparse
 import json
@@ -63,10 +64,25 @@ def show(words: str) -> None:
                 print(f"{line['ts'][:19]}  {line['user']:<30} {line['purpose'] or '-':<17} {what}  {verdict}")
 
 
+def show_run(run_id: str) -> None:
+    """One question, from the start to the end, collected from all the books and put in order."""
+    lines = [line for path in BOOKS.glob("*.jsonl") for line in read_book(path) if line.get("run_id") == run_id]
+    for line in sorted(lines, key=lambda line: line["ts"]):
+        if line["event"] == "decision" and (line["tool"] or line["opens"]):
+            verdict = "yes" if line["allow"] else "NO: " + "; ".join(line["reasons"])
+            print(f"{line['ts'][11:19]}  {line['server']:<10} {line['tool'] or line['opens'][0]:<20} {verdict}")
+        elif "what" in line:
+            print(f"{line['ts'][11:19]}  {'analyst':<10} {line['event']:<20} {line['what']}  {line.get('answer', '')}".rstrip())
+
+
 parser = argparse.ArgumentParser(description="Check, seal or search the logbooks.")
 parser.add_argument("job", choices=["verify", "seal", "show"])
 parser.add_argument("words", nargs="?", default="", help="for show: part of an address, or a name")
+parser.add_argument("--run", default="", help="for show: everything that belongs to one run")
 args = parser.parse_args()
 if args.job == "verify":
     sys.exit(0 if verify() else 1)
-seal() if args.job == "seal" else show(args.words)
+if args.job == "seal":
+    seal()
+else:
+    show_run(args.run) if args.run else show(args.words)

@@ -1,0 +1,8 @@
+{
+  "steps": [
+    {"id": "s1", "tool": "finance__batch_report", "arguments": {"batch": "$batch"}, "why": "what it is, who made it, who has it"},
+    {"id": "s2", "tool": "graph__suppliers_of", "arguments": {"name": "$s1.part"}, "why": "who else stands behind this part"},
+    {"id": "s3", "tool": "graph__what_depends_on", "arguments": {"name": "$s1.supplier"}, "why": "what stops if this supplier stops"},
+    {"id": "s4", "tool": "blobs__fetch_file", "arguments": {"key": "$contract"}, "why": "who pays for a recall"}
+  ]
+}
