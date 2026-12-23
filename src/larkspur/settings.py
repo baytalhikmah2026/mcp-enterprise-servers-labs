@@ -48,7 +48,10 @@ class Settings(BaseSettings):
     # Lab 14: long jobs, and the tools the agent offers its model
     index_pause_seconds: float = 1.0
     job_ttl_seconds: float = 900
-    agent_tools: str = "list_documents,read_document,document_stats_v2,key_figures,search_documents"
+    agent_tools: str = (
+        "list_documents,read_document,document_stats_v2,key_figures,search_documents"
+        ",batch_report,customer_deliveries,suppliers_of,what_depends_on"  # Lab 61: the lead's other servers
+    )
     # Lab 15: how often to look for changed documents (0 = never)
     watch_seconds: float = 2.0
     # Lab 16: how many search hits fit on one page
@@ -142,6 +145,9 @@ class Settings(BaseSettings):
     compliance_dir: Path = Path("compliance")
     # Lab 49: which addresses belong to which country
     regions_file: Path = Path("infra/regions/addresses.csv")
+    # Lab 61: the servers that the lead works with, and how long we wait until all of them are there
+    catalog_servers: str = "larkspur-dataroom,larkspur-finance,larkspur-graph"
+    catalog_seconds: float = 60
 
 
 if __name__ == "__main__":
