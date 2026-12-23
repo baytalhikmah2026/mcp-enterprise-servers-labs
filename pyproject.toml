@@ -48,6 +48,7 @@ larkspur-governance = "larkspur.governance:main"
 larkspur-report = "larkspur.report:main"
 larkspur-agent = "larkspur.client.agent:main"
 larkspur-catalog = "larkspur.client.catalog:main"
+larkspur-route = "larkspur.client.router:main"
 larkspur-recall = "larkspur.client.chain:main"
 
 [build-system]

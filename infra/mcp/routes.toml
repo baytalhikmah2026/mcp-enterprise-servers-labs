@@ -1,0 +1,62 @@
+# Who knows what. The router compares every question with these sentences, and opens only the server that fits best.
+# The names are our short ones: finance means larkspur-finance in mcp.json. Write the examples the way people really ask.
+
+[dataroom]
+about = "Documents of the deal: summaries, briefs, headline figures of the last quarter, supply agreements, letters and notes."
+examples = [
+    "What does the deal brief say about the schedule?",
+    "How did Halvenwick's revenue change since the second quarter?",
+    "Which termination clause is in the supply agreement?",
+    "Summarise Quillon's Q3 report.",
+    "Search all documents for the word warranty.",
+]
+
+[finance]
+about = "The finance database: figures over four quarters, batches of pump parts, and deliveries of pumps to customers."
+examples = [
+    "How many pumps did Bellmere Clinics receive?",
+    "Which customers got pumps from batch HV-0398?",
+    "What is the status of batch HV-0422?",
+    "Show me Quillon's research spending for every quarter.",
+    "When were the last pumps delivered to Norway?",
+]
+
+[graph]
+about = "The supply chain: who makes which part, what goes into which product, and what is hit if a supplier drops out."
+examples = [
+    "Who supplies the soft tube?",
+    "What happens if Tessaly Polymers can't deliver any more?",
+    "Which suppliers are behind the infusion pump?",
+    "Which products need the rubber stopper?",
+    "What depends on Lindholt Springs?",
+]
+
+[ip-library]
+about = "The research library, searched by meaning: studies, laboratory notes and patents about drugs and devices."
+examples = [
+    "Is there a study about how stable QB-17 is at room temperature?",
+    "What do we know about side effects?",
+    "Find research about alarms that nurses don't hear.",
+    "Which patents protect the pump's design?",
+    "What did the laboratory write about the shelf life of the drug?",
+]
+
+[blobs]
+about = "The deal's original files as they were delivered: PDF reports, spreadsheets, scanned contracts and photos to download."
+examples = [
+    "Where can I download the inspection report as a PDF?",
+    "Which files did Halvenwick upload?",
+    "Open the scan of a contract.",
+    "Is there a spreadsheet with the raw data?",
+    "Give me the scanned file.",
+]
+
+[plant-stream]
+about = "Live news from the plants: what the machines report right now, alarms, stops and pressure readings."
+examples = [
+    "Is the North plant running at the moment?",
+    "Were there any alarms in the last hour?",
+    "What is the pressure on the test bench right now?",
+    "Why did the production line stop this morning?",
+    "What's happening in the plants today?",
+]

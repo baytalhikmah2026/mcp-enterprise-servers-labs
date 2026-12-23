@@ -6,6 +6,7 @@ hands the result back to the model, and repeats until the model answers or the s
 Run:  uv run larkspur-agent "Which plants does Halvenwick run?"
       uv run larkspur-agent --server <name from infra/mcp/mcp.json> "..."
       uv run larkspur-agent --catalog "a question for several servers"
+      uv run larkspur-agent --route "a question, and the router finds the server"
       uv run larkspur-agent --task note-taking "Save a note about ..."
       uv run larkspur-agent --prompt diligence_question --arg company=quillon --arg topic="cash"
 """
@@ -20,6 +21,7 @@ from ollama import AsyncClient
 
 from larkspur.client.catalog import load_servers, open_catalog
 from larkspur.client.connection import Server, connect, load_server, result_text, sign_in  # noqa: F401 (scripts use them)
+from larkspur.client.router import Router
 from larkspur.llm import get_llm
 from larkspur.middleware import RUN_ID
 from larkspur.security.context import PURPOSE
@@ -143,6 +145,7 @@ def main() -> None:
     where = parser.add_mutually_exclusive_group()
     where.add_argument("--server", default="larkspur-dataroom", help="a server name from infra/mcp/mcp.json")
     where.add_argument("--catalog", action="store_true", help="all servers in LARKSPUR_CATALOG_SERVERS together")
+    where.add_argument("--route", action="store_true", help="only the servers that fit the question")
     parser.add_argument("--prompt", help="one of the server's prompts, instead of a question")
     parser.add_argument("--arg", action="append", default=[], metavar="NAME=VALUE", help="a value for the prompt")
     tools = parser.add_mutually_exclusive_group()
@@ -162,5 +165,10 @@ def main() -> None:
     if args.task:
         settings.agent_tools = ",".join(sorted(TASKS[args.task]))
     names = comma_list(settings.catalog_servers) if args.catalog else [args.server]
+    if args.route:
+        names = [f"larkspur-{name}" for name in anyio.run(Router(settings).choose, args.question).servers]
+        print(f"  asking: {', '.join(names) or 'nobody'}")
+        if not names:
+            raise SystemExit("\nNobody on the team knows about this. Try other words, or choose a --server yourself.")
     answer = anyio.run(run_agent, args.question, settings, load_servers(names), args.prompt, prompt_arguments)
     print(f"\n{answer}")
