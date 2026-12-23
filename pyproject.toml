@@ -48,6 +48,7 @@ larkspur-governance = "larkspur.governance:main"
 larkspur-report = "larkspur.report:main"
 larkspur-agent = "larkspur.client.agent:main"
 larkspur-catalog = "larkspur.client.catalog:main"
+larkspur-recall = "larkspur.client.chain:main"
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]
