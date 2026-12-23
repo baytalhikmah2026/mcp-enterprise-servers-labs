@@ -169,6 +169,9 @@ class Settings(BaseSettings):
     # Lab 68: the planner's team, and how many plans it may write for one question
     plan_servers: str = "larkspur-finance,larkspur-graph"
     plan_tries: int = 3
+    # Lab 69: whom our servers may ring when a job is done, and the secret we share with the deal desk
+    receivers_file: Path = Path("infra/webhooks/receivers.toml")
+    deal_desk_secret: SecretStr = SecretStr("")
 
 
 if __name__ == "__main__":

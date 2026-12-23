@@ -1,0 +1,6 @@
+# Whom our servers may ring. A caller chooses a name from this list and never gives an address.
+# Each receiver has a secret of its own: LARKSPUR_<NAME>_SECRET in ~/.config/larkspur/larkspur.env
+
+[deal-desk]
+url = "https://localhost:8191/doorbell"
+about = "The screen in the deal team's room"

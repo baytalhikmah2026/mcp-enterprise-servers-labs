@@ -16,6 +16,7 @@ log = logging.getLogger(__name__)
 
 Report = Callable[[float, float | None, str | None], Awaitable[None]]  # progress, total, message
 Work = Callable[[Report], Awaitable[str]]
+Then = Callable[["JobStatus"], Awaitable[object]]  # what happens when the job has ended
 
 
 class JobStatus(BaseModel):
@@ -47,12 +48,12 @@ class JobRegistry:
             yield
             tasks.cancel_scope.cancel()
 
-    def start(self, work: Work, owner: str = "") -> JobStatus:
-        """Start `work` in the background and return its ticket at once."""
+    def start(self, work: Work, owner: str = "", then: Then | None = None) -> JobStatus:
+        """Start `work` in the background and return its ticket at once. `then` is called when it has ended."""
         job = JobStatus(job_id=str(uuid4()))
         self._jobs[job.job_id] = job
         self._owner[job.job_id] = owner
-        self._tasks.start_soon(self._run, job, work)
+        self._tasks.start_soon(self._run, job, work, then)
         return job
 
     def get(self, job_id: str, owner: str = "") -> JobStatus | None:
@@ -66,7 +67,7 @@ class JobRegistry:
         """How many jobs are running right now."""
         return sum(job.status == "working" for job in self._jobs.values())
 
-    async def _run(self, job: JobStatus, work: Work) -> None:
+    async def _run(self, job: JobStatus, work: Work, then: Then | None = None) -> None:
         async def report(progress: float, total: float | None = None, message: str | None = None) -> None:
             job.progress, job.total, job.message = progress, total, message
 
@@ -78,6 +79,11 @@ class JobRegistry:
             job.status, job.message = "failed", "the job stopped with an error; see the server's log"
         finally:
             self._ended[job.job_id] = time.monotonic()
+        if then:
+            try:
+                await then(job)
+            except Exception:  # the news didn't get through; the job itself is fine
+                log.exception("job %s: nobody could be told", job.job_id)
 
 
 async def index_documents(documents: list[str], read: Callable[[str], str], pause: float, report: Report) -> str:
@@ -88,3 +94,15 @@ async def index_documents(documents: list[str], read: Callable[[str], str], paus
         words += len(read(name).split())
         await report(number, len(documents), name)
     return f"indexed {len(documents)} documents, {words} words"
+
+
+async def folder_report(company: str, documents: list[str], read: Callable[[str], str], pause: float, report: Report) -> str:
+    """One line for every document of a company: its title, how long it is, how many sections it has."""
+    lines = [f"# {company.title()}: what's in the folder", ""]
+    for number, name in enumerate(documents, start=1):
+        await anyio.sleep(pause)  # stands in for slow work here, too
+        text = read(name)
+        title = text.splitlines()[0].removeprefix("# ").strip() if text.strip() else name
+        lines.append(f"- {title} ({name}): {len(text.split())} words, {text.count(chr(10) + '## ')} sections")
+        await report(number, len(documents), name)
+    return "\n".join(lines)

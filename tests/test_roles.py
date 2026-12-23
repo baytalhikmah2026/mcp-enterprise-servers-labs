@@ -39,7 +39,8 @@ async def test_everybody_sees_their_own_list(settings):
     staff, team = await tools_for(settings, "quillon-staff"), await tools_for(settings, "clean-team")
     assert "read_document" in staff and "write_note" not in staff
     assert team - staff == {
-        "write_note", "read_note", "index_room", "start_indexing", "job_status", "partner_filing", "share_document",
+        "write_note", "read_note", "index_room", "start_indexing", "job_status", "start_report", "partner_filing",
+        "share_document",
     }
 
 

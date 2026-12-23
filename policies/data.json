@@ -38,7 +38,8 @@
     "remember": "advisors",
     "forget_memory": "advisors",
     "share_document": "advisors",
-    "ask_numbers_desk": "advisors"
+    "ask_numbers_desk": "advisors",
+    "start_report": "advisors"
   },
   "touches": {
     "read_document": "dataroom://{document}",
@@ -74,6 +75,7 @@
       "side": "quillon", "sensitivity": "clean-team", "purposes": ["valuation", "antitrust-review"]
     },
     "library://halvenwick/": { "side": "halvenwick", "sensitivity": "internal" },
+    "job://": { "side": "advisor", "sensitivity": "internal" },
     "compliance://": { "side": "advisor", "sensitivity": "internal" },
     "plant://": { "side": "halvenwick", "sensitivity": "internal" },
     "finance://schema/": { "side": "shared", "sensitivity": "open" }

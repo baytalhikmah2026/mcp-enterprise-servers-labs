@@ -17,7 +17,7 @@ import httpx2
 from mcp.server import MCPServer
 from mcp.server.auth.provider import TokenVerifier
 from mcp.server.mcpserver import Context, Elicit, ElicitationResult, RequestStateSecurity, Resolve
-from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.mcpserver.exceptions import ResourceNotFoundError, ToolError
 from mcp.server.mcpserver.resources import FileResource
 from mcp.server.subscriptions import InMemorySubscriptionBus, ResourcesListChanged, ResourceUpdated
 from mcp.types import ToolAnnotations
@@ -26,7 +26,7 @@ from pydantic import Field
 from larkspur import __version__
 from larkspur.compliance import look_at_the_books
 from larkspur.errors import unknown_document
-from larkspur.jobs import JobRegistry, JobStatus, index_documents
+from larkspur.jobs import JobRegistry, JobStatus, folder_report, index_documents
 from larkspur.logs import setup_logging
 from larkspur.middleware import record_requests
 from larkspur.paging import one_page, split_parts
@@ -40,6 +40,7 @@ from larkspur.security.exchange import swap_token
 from larkspur.security.gate import Gate
 from larkspur.security.labels import Labels, may_see
 from larkspur.security.paths import OutsideDataRoom, safe_path
+from larkspur.security.webhooks import load_receivers, ring, secrets_of
 from larkspur.servers.catalogue import register_catalogue
 from larkspur.servers.figures import read_figures
 from larkspur.servers.prompts import register_prompts
@@ -345,8 +346,40 @@ def build_server(settings: Settings | None = None, verifier: TokenVerifier | Non
         """How a background job is going. A finished job's ticket is kept for 15 minutes."""
         job = jobs.get(job_id, caller_id())
         if job is None:
-            raise ToolError("no job with that ticket; it may have expired. Start a new one with start_indexing")
+            raise ToolError("no job with that ticket; it may have expired. Start a new one")
         return job
+
+    # It changes nothing here, but it can ring at somebody else's door, so it isn't "read only".
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=True))
+    async def start_report(
+        company: Company,
+        notify: Annotated[str, Field(max_length=40, description="who hears about it when it's done; empty: nobody")] = "",
+    ) -> JobStatus:
+        """Start a report about everything in one company's folder. Returns a ticket; the report is at job://<job_id>."""
+        receivers = load_receivers(settings.receivers_file)
+        if notify and notify not in receivers:
+            raise ToolError(f"nobody on our list is called {notify!r}; there is: {', '.join(receivers) or 'nobody'}")
+        if notify and not secrets_of(settings, notify):
+            raise ToolError(f"we share no secret with {notify}, so we can't ring there")
+        documents = [name for name in visible() if name.startswith(f"{company}/")]  # decided now, for this caller
+
+        async def work(report) -> str:
+            return await folder_report(company, documents, open_document, settings.index_pause_seconds, report)
+
+        async def tell(job: JobStatus) -> None:
+            await ring(settings, notify, f"report.{job.status}", {"job_id": job.job_id, "report": f"job://{job.job_id}"})
+
+        job = jobs.start(work, caller_id(), then=tell if notify else None)
+        log.info("start_report: job %s", job.job_id)
+        return job
+
+    @mcp.resource("job://{job_id}", name="job-result", title="What a job has produced", mime_type="text/markdown")
+    def job_result(job_id: str) -> str:
+        """The result of a finished job. Only for the caller who started it."""
+        job = jobs.get(job_id, caller_id())
+        if job is None or job.result is None:
+            raise ResourceNotFoundError(f"there is no finished job of yours with the number {job_id}")
+        return job.result
 
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=True))
     async def partner_filing(company: Company) -> str:

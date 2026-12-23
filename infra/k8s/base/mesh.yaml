@@ -50,7 +50,9 @@ spec:
     - matches: # long jobs live in the memory of one program, so all questions about them go there
         - headers: [{name: Mcp-Name, value: index_room}]
         - headers: [{name: Mcp-Name, value: start_indexing}]
+        - headers: [{name: Mcp-Name, value: start_report}]
         - headers: [{name: Mcp-Name, value: job_status}]
+        - headers: [{name: Mcp-Name, type: RegularExpression, value: "job://.*"}] # reading a finished report
       backendRefs:
         - {name: dataroom-jobs, port: 8101}
     - backendRefs:
