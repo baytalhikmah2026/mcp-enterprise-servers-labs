@@ -1,0 +1,12 @@
+# What's special about the data centre in the EU: its name, and which image is running there right now.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+labels:
+  - pairs: {region: eu}
+    includeTemplates: true
+images: # scripts/deploy.sh writes the digest
+  - name: larkspur
+    newName: localhost:5005/larkspur
+    digest: sha256:9a63cc7ed70e0088e2f06ef18a5288a640ecca86c4de1eb24efab6ec2228340a

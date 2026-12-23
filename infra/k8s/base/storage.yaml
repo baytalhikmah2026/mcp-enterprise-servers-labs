@@ -1,0 +1,37 @@
+# The deal's documents: a window into your project folder, only for reading (the cluster got it in Lab 53).
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: larkspur-documents
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes: [ReadOnlyMany]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  hostPath:
+    path: /larkspur/dataroom
+    type: Directory
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: documents
+spec:
+  accessModes: [ReadOnlyMany]
+  storageClassName: ""
+  volumeName: larkspur-documents
+  resources:
+    requests:
+      storage: 1Gi
+---
+# What our servers write: the logbooks and the notes. All copies of a server on this node share it.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: records
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi

@@ -1,0 +1,115 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: dataroom
+automountServiceAccountToken: false # the data room never talks to Kubernetes itself
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dataroom-blue # why it has a colour: Lab 59
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: dataroom, color: blue}
+  template:
+    metadata:
+      labels: {app: dataroom, color: blue}
+    spec:
+      serviceAccountName: dataroom
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        fsGroup: 65532 # the volumes below belong to this group, so our user may use them
+        seccompProfile: {type: RuntimeDefault}
+
+      # The judge (Lab 44) sits in the same pod. It starts first, and stops last.
+      initContainers:
+        - name: opa
+          image: openpolicyagent/opa:1.23.3-static@sha256:897ef5d4b6620fdefbf24cc2bcb82d1fddc66d0f89235f4ca723710b722323a2
+          restartPolicy: Always
+          args:
+            - run
+            - --server
+            - --addr=127.0.0.1:8181 # only for its neighbours in this pod
+            - --skip-version-check
+            - --config-file=/config/opa.yaml
+            - --ignore=.*
+            - /policies
+          startupProbe:
+            exec:
+              command: [/opa, eval, --fail, 'http.send({"method": "get", "url": "http://127.0.0.1:8181/health"}).status_code == 200']
+            periodSeconds: 2
+            timeoutSeconds: 5
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          securityContext: &no_rights
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: policies, mountPath: /policies}
+            - {name: opa, mountPath: /config}
+
+      containers:
+        - name: dataroom
+          image: larkspur # which one exactly: see overlays/eu
+          args: [dataroom]
+          ports:
+            - {name: https, containerPort: 8101}
+          envFrom:
+            - secretRef: {name: larkspur-env}
+          env: # the same settings as in Compose, seen from in here
+            - {name: LARKSPUR_HTTP_HOST, value: 0.0.0.0}
+            - {name: LARKSPUR_BEHIND_WAF, value: "true"}
+            - {name: LARKSPUR_KEYCLOAK_ADDRESS, value: "http://keycloak:8080/realms/orrinmoor"}
+            - {name: LARKSPUR_PARTNER_ADDRESS, value: "http://partner-api:8190"}
+            - {name: LARKSPUR_VALKEY_URL, value: "redis://valkey:6379"}
+          startupProbe: # up to a minute to get going
+            tcpSocket: {port: https}
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe: # no answer: no new visitors
+            tcpSocket: {port: https}
+            periodSeconds: 5
+          livenessProbe: # no answer for half a minute: start again
+            tcpSocket: {port: https}
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 256Mi}
+            limits: {memory: 512Mi}
+          securityContext: *no_rights
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: documents, mountPath: /app/dataroom, readOnly: true}
+            - {name: records, mountPath: /app/var}
+            - {name: policies, mountPath: /app/policies}
+            - {name: regions, mountPath: /app/infra/regions}
+            - {name: certs, mountPath: /app/infra/certs/out}
+
+      volumes:
+        - name: tmp
+          emptyDir: {medium: Memory, sizeLimit: 64Mi}
+        - name: documents
+          persistentVolumeClaim: {claimName: documents, readOnly: true}
+        - name: records
+          persistentVolumeClaim: {claimName: records}
+        - name: policies
+          configMap: {name: policies}
+        - name: opa
+          configMap: {name: opa}
+        - name: regions
+          configMap: {name: regions}
+        - name: certs
+          secret: {secretName: certs-dataroom, defaultMode: 0440}
+---
+# One address for all copies of the data room, however many there are.
+apiVersion: v1
+kind: Service
+metadata:
+  name: dataroom
+spec:
+  selector: {app: dataroom}
+  ports:
+    - {name: https, port: 8101, targetPort: https}

@@ -1,0 +1,77 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: waf
+automountServiceAccountToken: false
+---
+# The guard from Lab 29, with the same rules and the same settings as in Compose.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: waf
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: waf}
+  template:
+    metadata:
+      labels: {app: waf}
+    spec:
+      serviceAccountName: waf
+      enableServiceLinks: false # Kubernetes would add settings of its own, and the image might take them for ours
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        fsGroup: 101
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: waf
+          image: owasp/modsecurity-crs:4.31.0-nginx-202612200312@sha256:254e73f5add9a16a8a18b170da893bf7604619a0ef1bf4156f9c0a20c42cbcfd
+          ports:
+            - {name: https, containerPort: 8443}
+          env:
+            - {name: MODSEC_RULE_ENGINE, value: "On"}
+            - {name: SSL_CERT_FILE, value: /etc/larkspur/waf.crt}
+            - {name: SSL_CERT_KEY_FILE, value: /etc/larkspur/waf.key}
+            - {name: SSL_VERIFY, value: "on"}
+            - {name: SSL_CLIENT_CA_CERT_FILE, value: /etc/larkspur/ca.crt}
+            - {name: SSL_CLIENT_CA_REVOCATION_FILE, value: /etc/larkspur/chain.crl}
+            - {name: SSL_OCSP_STAPLING, value: "off"}
+            - {name: BACKEND, value: "https://dataroom:8101"}
+            - {name: PROXY_HOST_HEADER, value: $http_host}
+            - {name: PROXY_SSL, value: "on"}
+            - {name: PROXY_SSL_VERIFY, value: "on"}
+            - {name: PROXY_SSL_CA_CERT_FILE, value: /etc/larkspur/ca.crt}
+            - {name: PROXY_SSL_CERT_FILE, value: /etc/larkspur/waf.crt}
+            - {name: PROXY_SSL_CERT_KEY_FILE, value: /etc/larkspur/waf.key}
+          readinessProbe:
+            tcpSocket: {port: https}
+            periodSeconds: 3
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: certs, mountPath: /etc/larkspur}
+            - name: rules
+              mountPath: /etc/modsecurity.d/owasp-crs/rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf
+              subPath: before-crs.conf
+      volumes:
+        - name: certs
+          secret: {secretName: certs-waf, defaultMode: 0440}
+        - name: rules
+          configMap: {name: waf-rules}
+---
+# The front door. Port 30101 on the node is port 8101 on your computer (Lab 53).
+apiVersion: v1
+kind: Service
+metadata:
+  name: waf
+spec:
+  type: NodePort
+  externalTrafficPolicy: Local # keep the visitor's address
+  selector: {app: waf}
+  ports:
+    - {name: https, port: 8443, targetPort: https, nodePort: 30101}

@@ -65,6 +65,7 @@ en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/dow
 dev = [
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
+    "pyyaml==6.0.5",
 ]
 
 [tool.pytest.ini_options]

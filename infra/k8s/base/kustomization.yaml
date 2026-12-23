@@ -1,0 +1,21 @@
+# Everything our floor consists of. The rules come from the same files as in Compose: one source, no copies.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: larkspur
+resources:
+  - namespace.yaml
+  - storage.yaml
+  - dataroom.yaml
+  - waf.yaml
+configMapGenerator: # each name gets a fingerprint, so a changed rule restarts the pods that use it
+  - name: policies
+    files:
+      - ../../../policies/access.rego
+      - ../../../policies/data.json
+      - ../../../policies/pause.json
+  - name: opa
+    files: [../../opa/opa.yaml]
+  - name: regions
+    files: [../../regions/addresses.csv]
+  - name: waf-rules
+    files: [../../waf/before-crs.conf]
