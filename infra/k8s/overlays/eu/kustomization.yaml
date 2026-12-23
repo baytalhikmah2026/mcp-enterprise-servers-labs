@@ -9,4 +9,4 @@ labels:
 images: # scripts/deploy.sh writes the digest
   - name: larkspur
     newName: localhost:5005/larkspur
-    digest: sha256:e8948a7ca778aebf283833c21edd15c31a17d68d4ce611bde1b99cbf3a9cd50b
+    digest: sha256:2e11083882f107fa9878a98aa4c00a89e38d851bf55f4b0f2126e09ea0e375a5

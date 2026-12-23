@@ -1,0 +1,50 @@
+# From a change to a sealed image. Nothing gets onto the shelf unless everything before it is green.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read # the machine may read our code. Nothing else
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - name: Tools
+        run: |
+          scripts/get_tools.sh uv opa terraform
+          echo "$HOME/.local/bin" >>"$GITHUB_PATH"
+      - name: Our code
+        run: uv run --locked pytest -q
+      - name: The rules for callers
+        run: opa test policies
+      - name: The plans for the building
+        run: terraform fmt -check -diff -recursive infra/terraform
+
+  image:
+    needs: test
+    if: github.event_name == 'push' && vars.SHELF != '' # never for a stranger's suggestion, and only if there's a shelf
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - name: Tools
+        run: |
+          scripts/get_tools.sh uv cosign syft grype
+          echo "$HOME/.local/bin" >>"$GITHUB_PATH"
+      - name: Build, list the parts, look for holes, seal
+        env: # the seal is here for this one step only
+          SHELF: ${{ vars.SHELF }}
+          COSIGN_KEY: ${{ secrets.COSIGN_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+        run: |
+          mkdir -p "$HOME/.config/larkspur"
+          (umask 077 && printf '%s\n' "$COSIGN_KEY" >"$HOME/.config/larkspur/cosign.key")
+          scripts/image.sh ship
+          echo "Sealed: $(cat reports/image.txt)" >>"$GITHUB_STEP_SUMMARY"

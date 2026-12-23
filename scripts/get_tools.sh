@@ -35,6 +35,9 @@ for tool in "$@"; do
   terraform) at=https://releases.hashicorp.com/terraform/1.17.3 && get terraform "$at/terraform_1.17.3_${os}_$arch.zip" $at/terraform_1.17.3_SHA256SUMS ;;
   kubectl) at=https://dl.k8s.io/release/v1.36.4/bin/$os/$arch && get kubectl $at/kubectl $at/kubectl.sha256 ;;
   istioctl) at=$GITHUB/istio/istio/releases/download/1.32.2 && get istioctl "$at/istioctl-1.32.2-${os/darwin/osx}-$arch.tar.gz" "$at/istioctl-1.32.2-${os/darwin/osx}-$arch.tar.gz.sha256" ;;
+  uv) at=$GITHUB/astral-sh/uv/releases/download/0.14.0 file=$(uname -m | sed s/arm64/aarch64/) && file=uv-$file-$([ $os = linux ] && echo unknown-linux-gnu || echo apple-darwin).tar.gz && get uv $at/$file $at/$file.sha256 ;;
+  opa) at=$GITHUB/open-policy-agent/opa/releases/download/v1.23.3 file=opa_${os}_${arch}_static && file=${file/darwin_amd64_static/darwin_amd64} && get opa $at/$file $at/$file.sha256 ;;
+  act) at=$GITHUB/nektos/act/releases/download/v0.2.99 && get act "$at/act_$(uname -s)_${arch/amd64/x86_64}.tar.gz" $at/checksums.txt ;;
   *) echo "I don't know a tool named $tool" && exit 1 ;;
   esac
 done

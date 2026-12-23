@@ -5,7 +5,7 @@
 #   scripts/image.sh check <image@digest>   is it really ours, and nobody has changed it?
 # Run from the project folder.
 set -euo pipefail
-SHELF=localhost:5005/larkspur
+SHELF=${SHELF:-localhost:5005/larkspur}
 KEY="$HOME/.config/larkspur/cosign.key"
 PUBLIC=infra/signing/cosign.pub
 OFFLINE=infra/signing/offline.json # don't write into Sigstore's public log
