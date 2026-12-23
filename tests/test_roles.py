@@ -13,7 +13,9 @@ from larkspur.client.agent import result_text
 from larkspur.servers.dataroom import build_server
 from larkspur.servers.http import create_app
 
-SERVERS = ["dataroom", "finance", "ip_library", "blobs", "graph", "plant_stream", "overview", "gateway", "memory"]
+SERVERS = [
+    "dataroom", "finance", "ip_library", "blobs", "graph", "plant_stream", "overview", "gateway", "memory", "numbers_desk",
+]
 
 
 @pytest.mark.anyio

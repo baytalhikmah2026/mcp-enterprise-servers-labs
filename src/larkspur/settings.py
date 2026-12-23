@@ -163,6 +163,9 @@ class Settings(BaseSettings):
     outbox_dir: Path = Path("var/outbox")
     state_key: SecretStr = SecretStr("")
     answer_minutes: float = 10
+    # Lab 67: the numbers desk, an agent of its own, and how long the lead waits for it
+    numbers_desk_secret: SecretStr = SecretStr("")
+    desk_seconds: float = 120
 
 
 if __name__ == "__main__":

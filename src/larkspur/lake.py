@@ -11,6 +11,7 @@ from mcp.client.streamable_http import streamable_http_client
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import TextContent
 
+from larkspur.middleware import RUN_ID
 from larkspur.network import PORTS
 from larkspur.security.auth import caller
 from larkspur.security.context import CURRENT, PURPOSE
@@ -31,7 +32,7 @@ class Lake:
         """A connection to one server, for whoever is calling us right now."""
         who = caller()
         if who is None:
-            raise ToolError("the gateway only works with a token")
+            raise ToolError("this only works with a token")
         # Their token was made for us and stays here. The server behind us gets a new one, about the same person.
         token = await swap_token(self.settings, who.token, f"{name}:read")
         async with (
@@ -45,7 +46,7 @@ class Lake:
     async def ask(self, name: str, tool: str, arguments: dict[str, Any]) -> Any:
         """One question to one server. If it says no, its words are passed on."""
         async with self.open(name) as client:
-            answer = await client.call_tool(tool, arguments, meta={PURPOSE: CURRENT.get().purpose})
+            answer = await client.call_tool(tool, arguments, meta={PURPOSE: CURRENT.get().purpose, RUN_ID: CURRENT.get().run_id})
         if answer.is_error:
             words = " ".join(block.text for block in answer.content if isinstance(block, TextContent))
             raise ToolError(words.removeprefix(f"Error executing tool {tool}: "))

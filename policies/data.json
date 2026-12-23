@@ -37,7 +37,8 @@
     "recall": "advisors",
     "remember": "advisors",
     "forget_memory": "advisors",
-    "share_document": "advisors"
+    "share_document": "advisors",
+    "ask_numbers_desk": "advisors"
   },
   "touches": {
     "read_document": "dataroom://{document}",

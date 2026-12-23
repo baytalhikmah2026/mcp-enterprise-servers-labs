@@ -13,6 +13,7 @@ from redis.asyncio.retry import Retry
 from redis.backoff import NoBackoff
 from redis.exceptions import RedisError
 
+from larkspur.middleware import RUN_ID
 from larkspur.security.auth import caller
 from larkspur.security.ratelimit import CircuitBreaker
 from larkspur.security.regions import INSIDE, AddressBook, Region
@@ -37,6 +38,7 @@ class CallerContext(BaseModel):
     cleared_for: tuple[str, ...] = Field(description="the purposes that somebody has agreed to")
     token_age: int = Field(description="seconds since the sign-in office wrote the token")
     calls_last_minute: int = Field(description="how often this caller asked for data in the last 60 seconds")
+    run_id: str | None = Field(default=None, description="the number of the whole question, as the caller says")
     at: AwareDatetime = Field(description="when the request came in")
 
 
@@ -118,7 +120,8 @@ def look(ctx: ServerRequestContext, settings: Settings, calls: int, book: Addres
     """Collect what we know about this request. Nothing in here comes from the arguments of the call."""
     token = caller()
     claims = (token.claims or {}) if token else {}
-    said = ((ctx.params or {}).get("_meta") or {}).get(PURPOSE, "")
+    meta = (ctx.params or {}).get("_meta") or {}
+    said, run_id = meta.get(PURPOSE, ""), meta.get(RUN_ID)
     where = region_of(ctx, settings, book)
     return CallerContext(
         user=claims.get("preferred_username", "") if token else "local",
@@ -132,5 +135,6 @@ def look(ctx: ServerRequestContext, settings: Settings, calls: int, book: Addres
         cleared_for=tuple(claims.get("purposes", []) if token else comma_list(settings.purposes)),
         token_age=max(0, int(time.time()) - claims.get("iat", 0)) if token else 0,
         calls_last_minute=calls,
+        run_id=str(run_id)[:64] if run_id else None,
         at=datetime.now(UTC),
     )

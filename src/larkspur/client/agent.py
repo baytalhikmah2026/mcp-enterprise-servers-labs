@@ -12,6 +12,7 @@ Run:  uv run larkspur-agent "Which plants does Halvenwick run?"
 """
 import argparse
 import json
+from collections.abc import Callable
 from uuid import uuid4
 
 import anyio
@@ -60,17 +61,20 @@ async def run_agent(
     prompt: str | None = None,
     prompt_arguments: dict[str, str] | None = None,
     llm: AsyncClient | None = None,
+    system: str = SYSTEM,
+    run_id: str | None = None,
+    say: Callable[[str], object] = print,
 ) -> str:
     """Answer one question, or one of the server's prompts, calling the tools the model asks for."""
     settings = settings or Settings()
     server = server or load_server()
     servers = server if isinstance(server, dict) else {short_name(getattr(server, "name", "dataroom")): server}
     # Sent with every call: one ID per question, so the log lines belong together, and what the person needs it for
-    meta = {RUN_ID: str(uuid4()), PURPOSE: settings.purpose}
+    meta = {RUN_ID: run_id or str(uuid4()), PURPOSE: settings.purpose}
     llm = llm or get_llm(settings)  # Lab 4: the one place that knows where the model lives
     async with open_catalog(servers, settings) as team:
         for name, reason in team.missing.items():
-            print(f"  not there: {name} ({reason})")
+            say(f"  not there: {name} ({reason})")
         if not team.clients:
             return "None of the servers can be reached."
         listed = team.chosen(settings.agent_tools)
@@ -86,7 +90,7 @@ async def run_agent(
         if "memory__list_memories" in allowed:  # only the topics: the model reads a memory when it needs it
             topics, _ = await team.call("memory__list_memories", {}, settings.tool_timeout_seconds, meta)
             catalog += "\n\nWhat you remember from earlier; read one with recall:\n" + fence(topics or "nothing yet", "memory")
-        messages = [{"role": "system", "content": SYSTEM.format(catalog=catalog)}]
+        messages = [{"role": "system", "content": system.format(catalog=catalog)}]
         if prompt:
             try:
                 first = next(iter(team.clients.values()))  # a prompt always belongs to the first server
@@ -111,7 +115,7 @@ async def run_agent(
             for call in response.message.tool_calls:
                 name, arguments = call.function.name, dict(call.function.arguments)
                 asked = f"{name} {json.dumps(arguments)}"
-                print(f"  step {step}: {asked}")
+                say(f"  step {step}: {asked}")
                 if asked in refused:
                     return f"Stopped: the model asked twice for a call that had already failed: {asked}"
                 try:
@@ -125,14 +129,16 @@ async def run_agent(
                     llm, settings.chat_model, wanted, str(arguments["text"])
                 ):
                     text = f"{name} was stopped: it doesn't fit the user's question. Answer the question."
-                    print(f"  step {step}: stopped: this has nothing to do with the question")
+                    say(f"  step {step}: stopped: this has nothing to do with the question")
                     refused.add(asked)
                 else:
-                    text, ok = await team.call(entry.name, arguments, settings.tool_timeout_seconds, meta)
+                    # Another agent needs time to think. Everybody else has to be quick.
+                    seconds = settings.desk_seconds if entry.server.endswith("-desk") else settings.tool_timeout_seconds
+                    text, ok = await team.call(entry.name, arguments, seconds, meta)
                     for words in suspicious(text):
-                        print(f"  step {step}: careful, this text talks to an AI: {words!r}")
+                        say(f"  step {step}: careful, this text talks to an AI: {words!r}")
                     if not ok:
-                        print(f"  step {step}: refused: {text}")
+                        say(f"  step {step}: refused: {text}")
                         refused.add(asked)
                     text = fence(text, origin=entry.name)
                 messages.append({"role": "tool", "tool_name": name, "content": text})

@@ -71,6 +71,18 @@
       "url": "https://localhost:8108/mcp",
       "protocolEra": "modern"
     },
+    "larkspur-numbers-desk": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "larkspur-numbers-desk"],
+      "protocolEra": "modern",
+      "connectionTimeout": 60000
+    },
+    "larkspur-numbers-desk-http": {
+      "type": "streamable-http",
+      "url": "https://localhost:8109/mcp",
+      "protocolEra": "modern"
+    },
     "larkspur-overview": {
       "type": "stdio",
       "command": "uv",

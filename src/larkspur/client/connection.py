@@ -22,7 +22,8 @@ from larkspur.settings import Settings
 
 # The same server list that the Inspector uses, unless you name another one
 MCP_CONFIG = Path(os.environ.get("LARKSPUR_MCP_CONFIG", "infra/mcp/mcp.json"))
-Server = StdioServerParameters | MCPServer | str  # a command to start, a server in this program, or an address
+# A command to start, a server in this program, an address, or a connection that somebody else has opened
+Server = StdioServerParameters | MCPServer | str | Client
 
 
 def load_server(name: str = "larkspur-dataroom", config: Path = MCP_CONFIG) -> StdioServerParameters | str:
@@ -57,6 +58,9 @@ def sign_in(address: str, settings: Settings, tls: ssl.SSLContext) -> httpx2.Aut
 @asynccontextmanager
 async def connect(server: Server, settings: Settings | None = None) -> AsyncIterator[Client]:
     """The one place where our programs open a connection to an MCP server."""
+    if isinstance(server, Client):
+        yield server
+        return
     if not isinstance(server, str):
         name = server.name if isinstance(server, MCPServer) else (server.args or [server.command])[-1]
         async with Client(server, elicitation_callback=ask_for(name)) as client:
