@@ -14,7 +14,7 @@ import anyio
 from mcp import MCPError
 from pydantic import BaseModel, Field, ValidationError
 
-from larkspur.client.catalog import Catalog, load_servers, open_catalog
+from larkspur.client.catalog import Catalog, NoSuchTool, load_servers, open_catalog
 from larkspur.client.connection import result_text
 from larkspur.middleware import RUN_ID
 from larkspur.security.context import PURPOSE
@@ -99,12 +99,13 @@ class Chain:
     async def step[Answer: BaseModel](self, tool: str, arguments: dict[str, str], into: type[Answer]) -> Answer:
         """Call one tool, and check that its answer has the shape that the next step expects."""
         where = f"step {len(self.steps) + 1}, {tool}"
-        if tool not in self.team.entries:
-            raise ChainStopped(f"{where}: no server on the team has this tool")
-        server = self.team.entries[tool].server
         try:
-            answer = await self.team.clients[server].call_tool(
-                tool,
+            entry = self.team.find(tool)
+        except NoSuchTool as reason:
+            raise ChainStopped(f"{where}: {reason}") from None
+        try:
+            answer = await self.team.clients[entry.server].call_tool(
+                entry.tool.name,
                 arguments,
                 read_timeout_seconds=self.settings.tool_timeout_seconds,
                 meta={RUN_ID: self.run_id, PURPOSE: self.settings.purpose},
@@ -116,7 +117,7 @@ class Chain:
         text = json.dumps(answer.structured_content, sort_keys=True).encode()
         self.steps.append(
             Step(
-                server=server, tool=tool, arguments=arguments,
+                server=entry.server, tool=entry.tool.name, arguments=arguments,
                 answer=hashlib.sha256(text).hexdigest()[:12], at=datetime.now(UTC),
             )
         )

@@ -19,7 +19,8 @@ from larkspur.network import scopes_for
 from larkspur.security.tls import client_context
 from larkspur.settings import Settings
 
-MCP_CONFIG = Path("infra/mcp/mcp.json")  # the same server list the Inspector uses
+# The same server list that the Inspector uses, unless you name another one
+MCP_CONFIG = Path(os.environ.get("LARKSPUR_MCP_CONFIG", "infra/mcp/mcp.json"))
 Server = StdioServerParameters | MCPServer | str  # a command to start, a server in this program, or an address
 
 

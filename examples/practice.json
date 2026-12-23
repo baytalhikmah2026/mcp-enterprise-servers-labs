@@ -1,0 +1,6 @@
+{
+  "mcpServers": {
+    "larkspur-dataroom": {"command": "uv", "args": ["run", "larkspur-dataroom"]},
+    "city-library": {"command": "uv", "args": ["run", "python", "examples/second_library.py"]}
+  }
+}

@@ -1,0 +1,5 @@
+# Second names for tools: what our people say on the left, the full name on the right.
+# If a server brings a tool with the same name as one of these, neither of them wins: the caller has to say which one.
+[aliases]
+recall_batch = "finance__batch_report"
+who_supplies = "graph__suppliers_of"

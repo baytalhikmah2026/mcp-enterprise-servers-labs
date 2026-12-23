@@ -10,6 +10,7 @@ from neo4j import RoutingControl
 from neo4j.exceptions import Neo4jError
 
 from larkspur.client.agent import connect, result_text, to_ollama_tools
+from larkspur.client.catalog import Entry
 from larkspur.llm import get_llm
 from larkspur.servers.graph import build_server
 from larkspur.settings import Settings
@@ -46,14 +47,14 @@ async def free(llm, settings: Settings, store: GraphStore, question: str) -> str
 
 
 async def with_tools(llm, settings: Settings, client, question: str) -> str:
-    tools = to_ollama_tools((await client.list_tools()).tools)
+    tools = to_ollama_tools([Entry("graph", tool) for tool in (await client.list_tools()).tools])
     messages = [{"role": "user", "content": question}]
     answer = await llm.chat(model=settings.chat_model, messages=messages, tools=tools, options={"temperature": 0})
     if not answer.message.tool_calls:
         return "no tool"
     call = answer.message.tool_calls[0].function
     print("      ", call.name, dict(call.arguments))
-    return result_text(await client.call_tool(call.name, dict(call.arguments)))
+    return result_text(await client.call_tool(call.name.removeprefix("graph__"), dict(call.arguments)))
 
 
 async def main() -> None:

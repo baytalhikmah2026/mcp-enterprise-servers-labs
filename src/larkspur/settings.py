@@ -48,11 +48,12 @@ class Settings(BaseSettings):
     # Lab 14: long jobs, and the tools the agent offers its model
     index_pause_seconds: float = 1.0
     job_ttl_seconds: float = 900
-    agent_tools: str = (
-        "list_documents,read_document,document_stats_v2,key_figures,search_documents"
-        ",batch_report,customer_deliveries,suppliers_of,what_depends_on"  # Lab 61: the lead's other servers
-        ",search_by_meaning,list_files,plant_events"  # Lab 63: whoever the router may send us to
-        ",list_memories,recall"  # Lab 64: reading only; saving is a task of its own
+    agent_tools: str = (  # Lab 65: full names, so nobody else's tool can slip in under the same name
+        "dataroom__list_documents,dataroom__read_document,dataroom__document_stats_v2,dataroom__key_figures"
+        ",dataroom__search_documents,finance__batch_report,finance__customer_deliveries"
+        ",graph__suppliers_of,graph__what_depends_on"
+        ",ip-library__search_by_meaning,blobs__list_files,plant-stream__plant_events"
+        ",memory__list_memories,memory__recall"  # Lab 64: reading only; saving is a task of its own
     )
     # Lab 15: how often to look for changed documents (0 = never)
     watch_seconds: float = 2.0

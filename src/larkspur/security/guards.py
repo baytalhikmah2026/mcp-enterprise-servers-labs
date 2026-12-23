@@ -9,11 +9,17 @@ from ollama import AsyncClient
 log = logging.getLogger(__name__)
 
 # 1. The task decides which tools the model gets. What isn't on the list can't be called, whatever a document says.
-READING = {"list_documents", "read_document", "document_stats_v2", "key_figures", "search_documents"}
+# Full names, with the server in front: a stranger's read_document isn't ours.
+READING = {
+    f"dataroom__{tool}"
+    for tool in ("list_documents", "read_document", "document_stats_v2", "key_figures", "search_documents")
+}
 TASKS = {
     "read-only": READING,
-    "note-taking": READING | {"read_note", "write_note"},
-    "remembering": READING | {"batch_report", "customer_deliveries", "list_memories", "recall", "remember"},
+    "note-taking": READING | {"dataroom__read_note", "dataroom__write_note"},
+    "remembering": READING
+    | {"finance__batch_report", "finance__customer_deliveries"}
+    | {"memory__list_memories", "memory__recall", "memory__remember"},
 }
 
 # 2. Wording that belongs in a trick and hardly ever in a contract. A hint for people, not a wall.

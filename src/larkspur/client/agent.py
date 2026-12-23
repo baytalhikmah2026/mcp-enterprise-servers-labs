@@ -16,10 +16,10 @@ from uuid import uuid4
 
 import anyio
 from mcp import Client, MCPError
-from mcp.types import TextContent, Tool
+from mcp.types import TextContent
 from ollama import AsyncClient
 
-from larkspur.client.catalog import load_servers, open_catalog
+from larkspur.client.catalog import Entry, NoSuchTool, load_servers, open_catalog, short_name
 from larkspur.client.connection import Server, connect, load_server, result_text, sign_in  # noqa: F401 (scripts use them)
 from larkspur.client.router import Router
 from larkspur.llm import get_llm
@@ -36,20 +36,15 @@ SYSTEM = (
 )
 
 
-def to_ollama_tools(tools: list[Tool]) -> list[dict]:
-    """MCP tool descriptions -> the format Ollama's chat API expects."""
+def to_ollama_tools(tools: list[Entry]) -> list[dict]:
+    """MCP tool descriptions -> the format Ollama's chat API expects. The model sees the full names."""
     return [
         {
             "type": "function",
-            "function": {"name": t.name, "description": t.description or "", "parameters": t.input_schema},
+            "function": {"name": e.name, "description": e.tool.description or "", "parameters": e.tool.input_schema},
         }
-        for t in tools
+        for e in tools
     ]
-
-
-def offered(tool: str, agent_tools: str) -> bool:
-    """May the model see this tool? The person who runs the agent decides, not the server."""
-    return agent_tools == "all" or tool in agent_tools.split(",")
 
 
 async def prompt_messages(mcp: Client, name: str, arguments: dict[str, str], meta: dict) -> list[dict]:
@@ -69,7 +64,7 @@ async def run_agent(
     """Answer one question, or one of the server's prompts, calling the tools the model asks for."""
     settings = settings or Settings()
     server = server or load_server()
-    servers = server if isinstance(server, dict) else {"server": server}
+    servers = server if isinstance(server, dict) else {short_name(getattr(server, "name", "dataroom")): server}
     # Sent with every call: one ID per question, so the log lines belong together, and what the person needs it for
     meta = {RUN_ID: str(uuid4()), PURPOSE: settings.purpose}
     llm = llm or get_llm(settings)  # Lab 4: the one place that knows where the model lives
@@ -78,18 +73,18 @@ async def run_agent(
             print(f"  not there: {name} ({reason})")
         if not team.clients:
             return "None of the servers can be reached."
-        listed = [entry for name, entry in team.entries.items() if offered(name, settings.agent_tools)]
+        listed = team.chosen(settings.agent_tools)
         if not listed:
             return "None of these servers' tools are on the agent's list (LARKSPUR_AGENT_TOOLS). Try --tools all."
-        allowed = {entry.tool.name for entry in listed}
-        tools = to_ollama_tools([entry.tool for entry in listed])
+        allowed = {entry.name for entry in listed}
+        tools = to_ollama_tools(listed)
         # Small models guess document names; giving them the list up front saves a wasted step.
         catalog = ""
-        if "list_documents" in allowed:
-            documents, _ = await team.call("list_documents", {}, settings.tool_timeout_seconds, meta)
+        if "dataroom__list_documents" in allowed:
+            documents, _ = await team.call("dataroom__list_documents", {}, settings.tool_timeout_seconds, meta)
             catalog = "\n\nDocuments in the data room:\n" + documents
-        if "list_memories" in allowed:  # only the topics: the model reads a memory when it needs it
-            topics, _ = await team.call("list_memories", {}, settings.tool_timeout_seconds, meta)
+        if "memory__list_memories" in allowed:  # only the topics: the model reads a memory when it needs it
+            topics, _ = await team.call("memory__list_memories", {}, settings.tool_timeout_seconds, meta)
             catalog += "\n\nWhat you remember from earlier; read one with recall:\n" + fence(topics or "nothing yet", "memory")
         messages = [{"role": "system", "content": SYSTEM.format(catalog=catalog)}]
         if prompt:
@@ -102,7 +97,6 @@ async def run_agent(
             messages.append({"role": "user", "content": question})
 
         wanted = "\n".join(m["content"] for m in messages if m["role"] == "user")  # what the person asked for
-        only_read = {entry.tool.name for entry in listed if entry.only_reads}
         refused: set[str] = set()  # calls that already failed once
         options = {"temperature": 0, "num_predict": settings.agent_max_tokens}
         for step in range(1, settings.agent_max_steps + 1):
@@ -120,23 +114,27 @@ async def run_agent(
                 print(f"  step {step}: {asked}")
                 if asked in refused:
                     return f"Stopped: the model asked twice for a call that had already failed: {asked}"
-                if name not in allowed:
+                try:
+                    entry = team.find(name)  # small models sometimes leave the server's name out
+                except NoSuchTool:
+                    entry = None
+                if entry is None or entry.name not in allowed:
                     text = f"There is no tool called {name!r}. Available tools: {', '.join(sorted(allowed))}."
                     refused.add(asked)
-                elif name not in only_read and not await on_topic(
+                elif not entry.only_reads and not await on_topic(
                     llm, settings.chat_model, wanted, str(arguments.get("text", ""))
                 ):
                     text = f"{name} was stopped: it doesn't fit the user's question. Answer the question."
                     print(f"  step {step}: stopped: this has nothing to do with the question")
                     refused.add(asked)
                 else:
-                    text, ok = await team.call(name, arguments, settings.tool_timeout_seconds, meta)
+                    text, ok = await team.call(entry.name, arguments, settings.tool_timeout_seconds, meta)
                     for words in suspicious(text):
                         print(f"  step {step}: careful, this text talks to an AI: {words!r}")
                     if not ok:
                         print(f"  step {step}: refused: {text}")
                         refused.add(asked)
-                    text = fence(text, origin=name)
+                    text = fence(text, origin=entry.name)
                 messages.append({"role": "tool", "tool_name": name, "content": text})
 
         return f"Stopped: no final answer within {settings.agent_max_steps} step(s)."

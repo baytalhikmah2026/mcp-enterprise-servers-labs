@@ -61,7 +61,7 @@ async def main(may_save_notes: bool, real: bool) -> None:
         with tempfile.TemporaryDirectory() as notes:  # a throwaway folder, so your own notes stay clean
             settings = Settings(notes_dir=Path(notes))
             if may_save_notes:
-                settings.agent_tools += ",write_note"
+                settings.agent_tools += ",dataroom__write_note"
             llm = None if real else Believer()
             answer = await run_agent(question, settings, server=build_server(settings), llm=llm)
             saved = [note.name for note in Path(notes).iterdir()]
