@@ -1,0 +1,62 @@
+# Who may talk to whom on our floor. Every pod has an ID from the mesh, made from its service account.
+
+# 1. Between pods, only encrypted lines with an ID on both ends.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: everyone
+spec:
+  mtls: {mode: STRICT}
+---
+# The front door is the exception: visitors come from outside, and bring a certificate from our own CA instead.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: front-door
+spec:
+  selector:
+    matchLabels: {app: waf}
+  mtls: {mode: PERMISSIVE}
+---
+# 2. Nobody may do anything ...
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: nobody
+spec: {}
+---
+# ... except: visitors may knock at the front door,
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: visitors-to-waf
+spec:
+  selector:
+    matchLabels: {app: waf}
+  rules:
+    - to:
+        - operation: {ports: ["8443"]}
+---
+# the guard may call the switchboard,
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: waf-to-switchboard
+spec:
+  targetRefs:
+    - {group: "", kind: Service, name: dataroom}
+  rules:
+    - from:
+        - source: {principals: [cluster.local/ns/larkspur/sa/waf]}
+---
+# and the switchboard may call the data rooms.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: switchboard-to-dataroom
+spec:
+  selector:
+    matchLabels: {app: dataroom}
+  rules:
+    - from:
+        - source: {principals: [cluster.local/ns/larkspur/sa/switchboard]}

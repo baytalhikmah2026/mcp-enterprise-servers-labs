@@ -5,3 +5,4 @@ metadata:
   name: larkspur
   labels:
     pod-security.kubernetes.io/enforce: restricted
+    istio.io/dataplane-mode: ambient # everybody on this floor is part of the mesh

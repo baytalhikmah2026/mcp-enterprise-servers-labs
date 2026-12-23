@@ -67,12 +67,12 @@ def main(name: str = "dataroom") -> None:
     settings = for_server(Settings(), name)
     setup_logging(settings.log_level)
     build = import_module(f"larkspur.servers.{name.replace('-', '_')}").build_server
-    tls = server_context(settings)
+    tls = server_context(settings) if settings.server_tls else None
     uvicorn.run(
         create_app(settings, build=build),
         host=settings.http_host,
         port=settings.http_port,
-        ssl_context_factory=lambda config, default: tls,
+        ssl_context_factory=(lambda config, default: tls) if tls else None,
         log_config=None,  # larkspur.logs decides what the log looks like
         access_log=False,  # our middleware already writes one line per request
     )

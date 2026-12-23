@@ -13,10 +13,15 @@ compose() { docker compose -f infra/compose/compose.yaml "$@"; }
 tf() { terraform -chdir="infra/terraform/$1" "${@:2}"; }
 join() { docker network connect "$1" "$2" 2>/dev/null || true; } # it may be there already
 
-certificates() { # fresh ones for today, and for each server only its own
+platform() { # what our floor needs from the building: the mesh
+  local routes=https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.1/standard-install.yaml
+  kubectl get crd httproutes.gateway.networking.k8s.io >/dev/null 2>&1 || kubectl apply --server-side -f $routes
+  tf platform init -input=false >/dev/null
+  tf platform apply -input=false -auto-approve
+}
+certificates() { # fresh ones for today. In here, only the front door needs one
   scripts/certs.sh today
   kubectl apply -f infra/k8s/base/namespace.yaml
-  secret certs-dataroom --from-file=infra/certs/out/{dataroom.crt,dataroom.key,ca.crt,ca.crl}
   secret certs-waf --from-file=infra/certs/out/{waf.crt,waf.key,ca.crt,chain.crl}
   secret larkspur-env --from-env-file="$HOME/.config/larkspur/larkspur.env"
 }
@@ -42,6 +47,7 @@ up)
   join c5-internal $NAME-control-plane # now pods can find keycloak, valkey and the others by name
   join kind c5-registry                # and the cluster can find our images
   kubectl wait --for=condition=Ready node --all --timeout=120s
+  platform
   compose up -d prepare partner-api # the partner's stand-in isn't ours, so it stays outside
   certificates
   kubectl -n larkspur rollout restart deployment 2>/dev/null || true # running programs still have yesterday's certificates

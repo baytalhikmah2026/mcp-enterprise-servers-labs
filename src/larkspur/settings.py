@@ -65,6 +65,7 @@ class Settings(BaseSettings):
     # Lab 22: mutual TLS: the folder with the certificates, and whose certificate each side shows
     certs_dir: Path = Path("infra/certs/out")
     server_cert: str = "dataroom"
+    server_tls: bool = True  # Lab 55: only off where a mesh encrypts the line and checks the caller
     client_cert: str = "agent"
     # Lab 23: the list of certificates that no longer count ("" = don't check)
     revocation_list: str = "ca.crl"

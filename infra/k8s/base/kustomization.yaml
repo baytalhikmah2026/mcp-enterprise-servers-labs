@@ -6,7 +6,10 @@ resources:
   - namespace.yaml
   - storage.yaml
   - dataroom.yaml
+  - jobs
   - waf.yaml
+  - mesh.yaml
+  - rules.yaml
 configMapGenerator: # each name gets a fingerprint, so a changed rule restarts the pods that use it
   - name: policies
     files:

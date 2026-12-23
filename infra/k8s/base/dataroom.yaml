@@ -57,24 +57,25 @@ spec:
           image: larkspur # which one exactly: see overlays/eu
           args: [dataroom]
           ports:
-            - {name: https, containerPort: 8101}
+            - {name: http, containerPort: 8101}
           envFrom:
             - secretRef: {name: larkspur-env}
           env: # the same settings as in Compose, seen from in here
             - {name: LARKSPUR_HTTP_HOST, value: 0.0.0.0}
             - {name: LARKSPUR_BEHIND_WAF, value: "true"}
+            - {name: LARKSPUR_SERVER_TLS, value: "false"} # in here, the mesh encrypts the line and checks who's calling
             - {name: LARKSPUR_KEYCLOAK_ADDRESS, value: "http://keycloak:8080/realms/orrinmoor"}
             - {name: LARKSPUR_PARTNER_ADDRESS, value: "http://partner-api:8190"}
             - {name: LARKSPUR_VALKEY_URL, value: "redis://valkey:6379"}
           startupProbe: # up to a minute to get going
-            tcpSocket: {port: https}
+            tcpSocket: {port: http}
             periodSeconds: 2
             failureThreshold: 30
           readinessProbe: # no answer: no new visitors
-            tcpSocket: {port: https}
+            tcpSocket: {port: http}
             periodSeconds: 5
           livenessProbe: # no answer for half a minute: start again
-            tcpSocket: {port: https}
+            tcpSocket: {port: http}
             periodSeconds: 10
           resources:
             requests: {cpu: 50m, memory: 256Mi}
@@ -86,7 +87,6 @@ spec:
             - {name: records, mountPath: /app/var}
             - {name: policies, mountPath: /app/policies}
             - {name: regions, mountPath: /app/infra/regions}
-            - {name: certs, mountPath: /app/infra/certs/out}
 
       volumes:
         - name: tmp
@@ -101,15 +101,13 @@ spec:
           configMap: {name: opa}
         - name: regions
           configMap: {name: regions}
-        - name: certs
-          secret: {secretName: certs-dataroom, defaultMode: 0440}
 ---
-# One address for all copies of the data room, however many there are.
+# All copies of this colour.
 apiVersion: v1
 kind: Service
 metadata:
-  name: dataroom
+  name: dataroom-blue
 spec:
-  selector: {app: dataroom}
+  selector: {app: dataroom, color: blue}
   ports:
-    - {name: https, port: 8101, targetPort: https}
+    - {name: http, port: 8101}

@@ -37,13 +37,8 @@ spec:
             - {name: SSL_CLIENT_CA_CERT_FILE, value: /etc/larkspur/ca.crt}
             - {name: SSL_CLIENT_CA_REVOCATION_FILE, value: /etc/larkspur/chain.crl}
             - {name: SSL_OCSP_STAPLING, value: "off"}
-            - {name: BACKEND, value: "https://dataroom:8101"}
+            - {name: BACKEND, value: "http://dataroom:8101"} # the mesh encrypts this line
             - {name: PROXY_HOST_HEADER, value: $http_host}
-            - {name: PROXY_SSL, value: "on"}
-            - {name: PROXY_SSL_VERIFY, value: "on"}
-            - {name: PROXY_SSL_CA_CERT_FILE, value: /etc/larkspur/ca.crt}
-            - {name: PROXY_SSL_CERT_FILE, value: /etc/larkspur/waf.crt}
-            - {name: PROXY_SSL_CERT_KEY_FILE, value: /etc/larkspur/waf.key}
           readinessProbe:
             tcpSocket: {port: https}
             periodSeconds: 3

@@ -1,0 +1,23 @@
+# One more data room, made from the same file. Its only job: the long ones. It must stay the only copy (Lab 14).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../dataroom.yaml
+patches:
+  - target: {kind: ServiceAccount}
+    patch: |
+      $patch: delete
+      apiVersion: v1
+      kind: ServiceAccount
+      metadata: {name: dataroom}
+  - target: {kind: Deployment}
+    options: {allowNameChange: true}
+    patch: |
+      - {op: replace, path: /metadata/name, value: dataroom-jobs}
+      - {op: replace, path: /spec/selector/matchLabels/color, value: jobs}
+      - {op: replace, path: /spec/template/metadata/labels/color, value: jobs}
+  - target: {kind: Service}
+    options: {allowNameChange: true}
+    patch: |
+      - {op: replace, path: /metadata/name, value: dataroom-jobs}
+      - {op: replace, path: /spec/selector/color, value: jobs}

@@ -1,0 +1,57 @@
+# The one address that everybody knows. The switchboard answers it, and decides who takes the call.
+apiVersion: v1
+kind: Service
+metadata:
+  name: dataroom
+  labels: {istio.io/use-waypoint: switchboard}
+spec:
+  selector: {app: dataroom}
+  ports:
+    - {name: http, port: 8101}
+---
+# The switchboard itself (Istio calls it a waypoint): it can read HTTP, so it sees which tool a call is for.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: switchboard
+spec:
+  gatewayClassName: istio-waypoint
+  infrastructure:
+    parametersRef: {group: "", kind: ConfigMap, name: switchboard-extras}
+  listeners:
+    - {name: mesh, port: 15008, protocol: HBONE}
+---
+# Istio makes the pod for us. Our house rules ask for one more line than it writes, and we ask for less memory.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: switchboard-extras
+data:
+  deployment: |
+    spec:
+      template:
+        spec:
+          securityContext:
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+            - name: istio-proxy
+              resources:
+                requests: {cpu: 20m, memory: 64Mi}
+---
+# Who takes which call. Since MCP 2026-07-28, the name of the tool is in a header, so nobody has to open the letter.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: dataroom
+spec:
+  parentRefs:
+    - {group: "", kind: Service, name: dataroom, port: 8101}
+  rules:
+    - matches: # long jobs live in the memory of one program, so all questions about them go there
+        - headers: [{name: Mcp-Name, value: index_room}]
+        - headers: [{name: Mcp-Name, value: start_indexing}]
+        - headers: [{name: Mcp-Name, value: job_status}]
+      backendRefs:
+        - {name: dataroom-jobs, port: 8101}
+    - backendRefs:
+        - {name: dataroom-blue, port: 8101}
