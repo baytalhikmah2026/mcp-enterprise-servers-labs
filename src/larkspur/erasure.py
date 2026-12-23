@@ -142,10 +142,34 @@ class PhoneBook:
         self.database.execute("VACUUM finance.contacts")  # the old version of the row goes, too
 
 
+class Memories:
+    """What the assistant remembers. A memory can hold the person's number or name, so we look for both."""
+
+    name = "memories"
+    remains = "backups of the database, until they are overwritten"
+    WHERE = "WHERE strpos(lower(topic || ' ' || text), lower(%s)) > 0 OR strpos(lower(topic || ' ' || text), lower(%s)) > 0"
+
+    def __init__(self, phone_book: PhoneBook) -> None:
+        self.phone_book = phone_book  # it knows the name, and its login may delete here, too
+
+    def words(self, person: str) -> tuple[str, str]:
+        return person, self.phone_book.person(person) or person
+
+    def find(self, person: str) -> int:
+        return self.phone_book.database.execute(
+            f"SELECT count(*) FROM memory.items {self.WHERE}", self.words(person)
+        ).fetchone()[0]
+
+    def erase(self, person: str) -> None:
+        self.phone_book.database.execute(f"DELETE FROM memory.items {self.WHERE}", self.words(person))
+        self.phone_book.database.execute("VACUUM memory.items")
+
+
 def places(settings: Settings) -> list[Place]:
     """Every place that can hold a copy. A new store in this project needs a line in here."""
     folders = Folders(settings.dataroom_dir, Path("ip-library"), Path("deal-files"))
-    return [folders, Library(settings), Files(settings), Shelf(settings), PhoneBook(settings)]
+    phone_book = PhoneBook(settings)
+    return [folders, Library(settings), Files(settings), Shelf(settings), Memories(phone_book), phone_book]
 
 
 def mentions(name: str, *folders: Path) -> list[str]:

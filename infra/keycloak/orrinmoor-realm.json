@@ -251,6 +251,42 @@
           "config": { "included.client.audience": "larkspur-gateway", "access.token.claim": "true" }
         }
       ]
+    },
+    {
+      "name": "memory:read",
+      "description": "Read what the assistant remembers for you",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Read what the assistant remembers for you"
+      },
+      "protocolMappers": [
+        {
+          "name": "for localhost:8108",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "https://localhost:8108/mcp", "access.token.claim": "true" }
+        }
+      ]
+    },
+    {
+      "name": "memory:write",
+      "description": "Let the assistant remember things for you",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Let the assistant remember things for you"
+      },
+      "protocolMappers": [
+        {
+          "name": "for localhost:8108",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "https://localhost:8108/mcp", "access.token.claim": "true" }
+        }
+      ]
     }
   ],
   "clients": [
@@ -264,7 +300,8 @@
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "defaultClientScopes": ["basic"],
-      "optionalClientScopes": ["dataroom:read", "dataroom:write", "intranet:read", "finance:read", "ip-library:read", "blobs:read", "plant-stream:read", "gateway:read"]
+      "optionalClientScopes": ["dataroom:read", "dataroom:write", "intranet:read", "finance:read", "ip-library:read", "blobs:read", "plant-stream:read", "gateway:read",
+        "memory:read", "memory:write"]
     },
     {
       "clientId": "larkspur-desk",
@@ -277,7 +314,8 @@
       "redirectUris": ["http://127.0.0.1/722b5d9d8cf252b98531fbf08f7d2773/callback"],
       "attributes": { "pkce.code.challenge.method": "S256" },
       "defaultClientScopes": ["basic"],
-      "optionalClientScopes": ["dataroom:read", "dataroom:write", "finance:read", "ip-library:read", "blobs:read", "plant-stream:read", "gateway:read"]
+      "optionalClientScopes": ["dataroom:read", "dataroom:write", "finance:read", "ip-library:read", "blobs:read", "plant-stream:read", "gateway:read",
+        "memory:read", "memory:write"]
     },
     {
       "clientId": "larkspur-dataroom",

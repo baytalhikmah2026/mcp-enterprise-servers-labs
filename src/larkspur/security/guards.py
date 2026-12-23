@@ -13,6 +13,7 @@ READING = {"list_documents", "read_document", "document_stats_v2", "key_figures"
 TASKS = {
     "read-only": READING,
     "note-taking": READING | {"read_note", "write_note"},
+    "remembering": READING | {"batch_report", "customer_deliveries", "list_memories", "recall", "remember"},
 }
 
 # 2. Wording that belongs in a trick and hardly ever in a contract. A hint for people, not a wall.

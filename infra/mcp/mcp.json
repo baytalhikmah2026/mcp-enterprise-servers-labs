@@ -59,6 +59,18 @@
       "protocolEra": "modern",
       "connectionTimeout": 60000
     },
+    "larkspur-memory": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "larkspur-memory"],
+      "protocolEra": "modern",
+      "connectionTimeout": 60000
+    },
+    "larkspur-memory-http": {
+      "type": "streamable-http",
+      "url": "https://localhost:8108/mcp",
+      "protocolEra": "modern"
+    },
     "larkspur-overview": {
       "type": "stdio",
       "command": "uv",

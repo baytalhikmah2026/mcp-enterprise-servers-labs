@@ -32,7 +32,11 @@
     "plant_events": "plant people",
     "company_overview": "advisors",
     "batch_file": "everyone",
-    "find_in_sources": "everyone"
+    "find_in_sources": "everyone",
+    "list_memories": "advisors",
+    "recall": "advisors",
+    "remember": "advisors",
+    "forget_memory": "advisors"
   },
   "touches": {
     "read_document": "dataroom://{document}",

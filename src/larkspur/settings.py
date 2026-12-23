@@ -52,6 +52,7 @@ class Settings(BaseSettings):
         "list_documents,read_document,document_stats_v2,key_figures,search_documents"
         ",batch_report,customer_deliveries,suppliers_of,what_depends_on"  # Lab 61: the lead's other servers
         ",search_by_meaning,list_files,plant_events"  # Lab 63: whoever the router may send us to
+        ",list_memories,recall"  # Lab 64: reading only; saving is a task of its own
     )
     # Lab 15: how often to look for changed documents (0 = never)
     watch_seconds: float = 2.0
@@ -147,11 +148,16 @@ class Settings(BaseSettings):
     # Lab 49: which addresses belong to which country
     regions_file: Path = Path("infra/regions/addresses.csv")
     # Lab 61: the servers that the lead works with, and how long we wait until all of them are there
-    catalog_servers: str = "larkspur-dataroom,larkspur-finance,larkspur-graph"
+    catalog_servers: str = "larkspur-dataroom,larkspur-finance,larkspur-graph,larkspur-memory"
     catalog_seconds: float = 60
     # Lab 63: below this score, a question is for nobody; closer together than this, two servers are asked
     route_min_score: float = 0.55
     route_margin: float = 0.02
+    # Lab 64: the memory server's way into the vault (scripts/vault_setup.sh writes it), and how long things are kept
+    memory_role_id: str = ""
+    memory_secret_id: SecretStr = SecretStr("")
+    memory_run_hours: float = 24
+    memory_long_days: float = 30
 
 
 if __name__ == "__main__":

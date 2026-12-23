@@ -88,6 +88,9 @@ async def run_agent(
         if "list_documents" in allowed:
             documents, _ = await team.call("list_documents", {}, settings.tool_timeout_seconds, meta)
             catalog = "\n\nDocuments in the data room:\n" + documents
+        if "list_memories" in allowed:  # only the topics: the model reads a memory when it needs it
+            topics, _ = await team.call("list_memories", {}, settings.tool_timeout_seconds, meta)
+            catalog += "\n\nWhat you remember from earlier; read one with recall:\n" + fence(topics or "nothing yet", "memory")
         messages = [{"role": "system", "content": SYSTEM.format(catalog=catalog)}]
         if prompt:
             try:

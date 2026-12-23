@@ -7,20 +7,20 @@ in_vault() { ${IN_VAULT:-docker exec -i c5-vault} "$@"; }
 admin=${VAULT_ADMIN:-vault_admin} # each vault has its own login, because each one changes the password
 in_postgres() { docker exec -i c5-postgres psql -qU postgres -d larkspur -v ON_ERROR_STOP=1; }
 
-# 1. The vault's own login in Postgres. It may make new logins, and put them into the group finance_reader.
+# 1. The vault's own login in Postgres. It may make new logins, and put them into three groups.
 password=$(openssl rand -hex 16)
 in_postgres <<END
 SET client_min_messages = warning;
 DROP ROLE IF EXISTS finance_app;
 SELECT 'CREATE ROLE $admin LOGIN CREATEROLE' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '$admin') \gexec
 ALTER ROLE $admin PASSWORD '$password';
-GRANT finance_reader, finance_eraser TO $admin WITH ADMIN OPTION;
+GRANT finance_reader, finance_eraser, memory_writer TO $admin WITH ADMIN OPTION;
 END
 
 # 2. The database engine: how to reach Postgres, and how a login is made and taken away.
 in_vault sh -c 'vault secrets list | grep -q ^database/ || vault secrets enable database'
 in_vault vault write database/config/larkspur \
-  plugin_name=postgresql-database-plugin allowed_roles=finance-reader,finance-eraser username=$admin password="$password" \
+  plugin_name=postgresql-database-plugin allowed_roles=finance-reader,finance-eraser,memory-writer username=$admin password="$password" \
   connection_url='postgresql://{{username}}:{{password}}@postgres:5432/larkspur?sslmode=disable' \
   password_authentication=scram-sha-256
 in_vault vault write -force database/rotate-root/larkspur # from now on, only the vault knows that password
@@ -28,6 +28,9 @@ in_vault vault write database/roles/finance-reader db_name=larkspur default_ttl=
   creation_statements="$(<infra/vault/creation.sql)" revocation_statements="$(<infra/vault/revocation.sql)"
 in_vault vault write database/roles/finance-eraser db_name=larkspur default_ttl=5m max_ttl=5m \
   creation_statements="$(sed s/finance_reader/finance_eraser/ infra/vault/creation.sql)" \
+  revocation_statements="$(<infra/vault/revocation.sql)"
+in_vault vault write database/roles/memory-writer db_name=larkspur default_ttl=15m max_ttl=1h \
+  creation_statements="$(sed s/finance_reader/memory_writer/ infra/vault/creation.sql)" \
   revocation_statements="$(<infra/vault/revocation.sql)"
 if [ -n "${IN_VAULT:-}" ]; then exit; fi # in the cluster, nobody needs the rest: pods show a pass instead
 
@@ -49,4 +52,13 @@ in_vault vault write auth/approle/role/finance-eraser token_policies=finance-era
   echo "ROLE_ID=$(in_vault vault read -field=role_id auth/approle/role/finance-eraser/role-id)"
   echo "SECRET_ID=$(in_vault vault write -force -field=secret_id auth/approle/role/finance-eraser/secret-id)"
 } >~/.config/larkspur/eraser.env
+
+# 5. The memory server's way in. It fetches logins for the memories, and none for the finance tables.
+in_vault vault policy write memory-server - <infra/vault/memory-server.hcl
+in_vault vault write auth/approle/role/memory-server token_policies=memory-server \
+  token_ttl=20m token_max_ttl=1h secret_id_ttl=24h
+{
+  echo "LARKSPUR_MEMORY_ROLE_ID=$(in_vault vault read -field=role_id auth/approle/role/memory-server/role-id)"
+  echo "LARKSPUR_MEMORY_SECRET_ID=$(in_vault vault write -force -field=secret_id auth/approle/role/memory-server/secret-id)"
+} >>~/.config/larkspur/vault.env
 echo "The vault is ready."

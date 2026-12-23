@@ -12,9 +12,9 @@ from larkspur.settings import Settings
 from larkspur.stores.finance import FinanceStore
 
 
-def signed_in(monkeypatch, claims: dict) -> None:
+def signed_in(monkeypatch, claims: dict, subject: str = "someone", scopes: tuple[str, ...] = ()) -> None:
     """From now on, every call comes from someone whose token says this."""
-    token = AccessToken(token="t", client_id="desk", scopes=[], subject="someone", claims=claims)
+    token = AccessToken(token="t", client_id="desk", scopes=list(scopes), subject=subject, claims=claims)
     monkeypatch.setattr(auth, "get_access_token", lambda: token)
 
 
