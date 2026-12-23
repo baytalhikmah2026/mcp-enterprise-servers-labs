@@ -33,6 +33,7 @@ spec:
           {{- end }}
     spec:
       serviceAccountName: dataroom
+      terminationGracePeriodSeconds: 30 # time to say goodbye
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
@@ -70,7 +71,7 @@ spec:
 
       containers:
         - name: dataroom
-          image: larkspur # which one exactly: see overlays/eu
+          image: larkspur-blue # which one exactly: see overlays/eu
           args: [dataroom]
           ports:
             - {name: http, containerPort: 8101}
@@ -82,6 +83,8 @@ spec:
             - {name: LARKSPUR_KEYCLOAK_ADDRESS, value: "http://keycloak:8080/realms/orrinmoor"}
             - {name: LARKSPUR_PARTNER_ADDRESS, value: "http://partner-api:8190"}
             - {name: LARKSPUR_VALKEY_URL, value: "redis://valkey:6379"}
+          lifecycle: # wait until the switchboard has heard that we're leaving. Only then stop answering
+            preStop: {sleep: {seconds: 5}}
           startupProbe: # up to a minute to get going
             tcpSocket: {port: http}
             periodSeconds: 2

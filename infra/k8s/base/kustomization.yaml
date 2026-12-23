@@ -6,6 +6,7 @@ resources:
   - namespace.yaml
   - storage.yaml
   - dataroom.yaml
+  - green
   - jobs
   - finance
   - waf.yaml

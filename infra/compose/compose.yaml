@@ -40,7 +40,7 @@ volumes:
 
 # What our own Python services have in common: one image, built from the Dockerfile, and very few rights.
 x-larkspur: &larkspur
-  image: larkspur:0.6.0
+  image: larkspur:0.6.1
   build: ../..
   user: "1000:1000" # the first user on most Linux systems: you. The two folders in var/ belong to you.
   read_only: true

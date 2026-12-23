@@ -34,7 +34,7 @@ async def test_misspelt_name_gets_a_hint(client):
 async def test_long_document_comes_in_parts(client):
     refused, text = await read(client, document="halvenwick/plants/maintenance-log", part=2)
     assert not refused
-    assert "[part 2 of 7;" in text
+    assert "[part 2 of 7, read on with part=3;" in text
 
 
 @pytest.mark.parametrize("path", ["../secrets.md", "quillon/../../secrets.md"])

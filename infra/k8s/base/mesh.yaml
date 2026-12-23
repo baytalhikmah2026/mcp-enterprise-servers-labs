@@ -54,4 +54,5 @@ spec:
       backendRefs:
         - {name: dataroom-jobs, port: 8101}
     - backendRefs:
-        - {name: dataroom-blue, port: 8101}
+        - {name: dataroom-blue, port: 8101, weight: 0} # scripts/switch.sh writes these two numbers
+        - {name: dataroom-green, port: 8101, weight: 100}

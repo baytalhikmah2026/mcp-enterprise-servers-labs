@@ -37,6 +37,7 @@ patches:
             serviceAccountName: finance
             containers:
               - name: dataroom
+                image: larkspur
                 args: [finance]
                 ports:
                   - {$patch: replace}

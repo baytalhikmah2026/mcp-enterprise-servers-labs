@@ -77,6 +77,7 @@ def main(name: str = "dataroom") -> None:
         ssl_context_factory=(lambda config, default: tls) if tls else None,
         log_config=None,  # larkspur.logs decides what the log looks like
         access_log=False,  # our middleware already writes one line per request
+        timeout_graceful_shutdown=20,  # finish what we've started, but don't wait forever for open streams
     )
 
 

@@ -13,9 +13,11 @@ from mcp import MCPError
 from larkspur.client.agent import connect, load_server, result_text
 from larkspur.settings import Settings
 
+SERVER = "io.modelcontextprotocol/serverInfo"  # every answer says who has given it
+
 
 async def main(document: str, seconds: int, pace: float) -> None:
-    settings, seen = Settings(), Counter()
+    settings, seen, versions = Settings(), Counter(), Counter()
     async with connect(load_server("larkspur-dataroom-http"), settings) as client:
 
         async def read() -> None:
@@ -23,6 +25,7 @@ async def main(document: str, seconds: int, pace: float) -> None:
                 answer = await client.call_tool("read_document", {"document": document})
                 seen["refused" if answer.is_error else "answered"] += 1
                 seen["bytes"] += len(result_text(answer).encode())
+                versions[(answer.meta or {}).get(SERVER, {}).get("version", "?")] += 1
             except (MCPError, OSError) as error:
                 seen["failed"] += 1
                 print(f"  failed: {type(error).__name__}: {error}")
@@ -33,7 +36,8 @@ async def main(document: str, seconds: int, pace: float) -> None:
                 if number and number % round(pace * 15) == 0:
                     passed = time.monotonic() - started
                     print(f"{passed:4.0f} s  {seen['answered']:4} answered, {seen['refused']} refused, "
-                          f"{seen['failed']} failed, {seen['bytes'] / passed:6.0f} bytes per second")
+                          f"{seen['failed']} failed, {seen['bytes'] / passed:6.0f} bytes per second, "
+                          f"versions {dict(sorted(versions.items()))}")
                 if time.monotonic() - started >= seconds:
                     break
                 tasks.start_soon(read)

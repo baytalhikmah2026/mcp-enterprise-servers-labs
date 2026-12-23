@@ -211,7 +211,8 @@ def build_server(settings: Settings | None = None, verifier: TokenVerifier | Non
         log.info("read_document: %s, part %d of %d", document, part, len(parts))
         text = parts[part - 1]
         if len(parts) > 1:
-            text += f"[part {part} of {len(parts)}; use search_documents to find a word in a long document]"
+            more = f", read on with part={part + 1}" if part < len(parts) else ", the last one"
+            text += f"[part {part} of {len(parts)}{more}; use search_documents to find a word in a long document]"
         return text
 
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))

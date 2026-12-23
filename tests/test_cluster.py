@@ -19,3 +19,9 @@ def test_no_program_has_more_rights_than_it_needs():
 
 def test_no_password_in_the_files():
     assert "Secret" not in {thing["kind"] for thing in THINGS}
+
+
+def test_every_call_goes_to_exactly_one_house():
+    route = next(thing for thing in THINGS if thing["kind"] == "HTTPRoute")
+    houses = {house["name"]: house["weight"] for house in route["spec"]["rules"][-1]["backendRefs"]}
+    assert houses.keys() == {"dataroom-blue", "dataroom-green"} and sum(houses.values()) == 100

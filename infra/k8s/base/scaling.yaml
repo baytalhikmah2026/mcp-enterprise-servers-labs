@@ -18,3 +18,24 @@ spec:
         query: sum(rate(larkspur_answer_bytes_sum{app="dataroom", color="blue"}[1m]))
         threshold: "4000" # bytes per second that one copy should carry
         ignoreNullValues: "false" # no number isn't the same as "nothing to do"
+---
+# The same for the other house.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: dataroom-green
+spec:
+  scaleTargetRef: {name: dataroom-green}
+  minReplicaCount: 1
+  maxReplicaCount: 4
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleDown: {stabilizationWindowSeconds: 60}
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: http://prometheus-server.monitoring
+        query: sum(rate(larkspur_answer_bytes_sum{app="dataroom", color="green"}[1m]))
+        threshold: "4000"
+        ignoreNullValues: "false"

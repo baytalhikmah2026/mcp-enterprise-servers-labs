@@ -16,6 +16,7 @@ patches:
       - {op: replace, path: /metadata/name, value: dataroom-jobs}
       - {op: replace, path: /spec/selector/matchLabels/color, value: jobs}
       - {op: replace, path: /spec/template/metadata/labels/color, value: jobs}
+      - {op: replace, path: /spec/template/spec/containers/0/image, value: larkspur}
   - target: {kind: Service}
     options: {allowNameChange: true}
     patch: |
