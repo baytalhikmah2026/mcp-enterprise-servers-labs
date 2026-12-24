@@ -56,7 +56,7 @@ volumes:
 
 # What our own Python services have in common: one image, built from the Dockerfile, and very few rights.
 x-larkspur: &larkspur
-  image: larkspur:0.7.0
+  image: larkspur:0.7.1
   build: ../..
   user: "1000:1000" # the first user on most Linux systems: you. The folders in var/ belong to you.
   read_only: true
@@ -171,7 +171,7 @@ services:
 
   # Runs before the services below, and stops again: certificates that only the WAF's user (101) may read.
   prepare:
-    image: owasp/modsecurity-crs:4.31.0-nginx-202612200312
+    image: owasp/modsecurity-crs:4.32.0-nginx-202612220412
     profiles: [waf, lake, copies]
     network_mode: none
     user: root
@@ -242,7 +242,7 @@ services:
 
   # The guard at the gate (profile "waf"): reads every request before the data room does.
   waf:
-    image: owasp/modsecurity-crs:4.31.0-nginx-202612200312
+    image: owasp/modsecurity-crs:4.32.0-nginx-202612220412
     container_name: c5-waf
     profiles: [waf]
     networks: [c5-edge, c5-internal]
@@ -250,6 +250,8 @@ services:
       - "127.0.0.1:8101:8443"
     environment: &guard
       MODSEC_RULE_ENGINE: ${WAF_MODE:-On} # On blocks; DetectionOnly watches and writes it down
+      CORS_HEADER_403_ALLOW_ORIGIN: "" # the image would tell every website that it may read our refusals
+      CORS_HEADER_ACCESS_CONTROL_ALLOW_HEADERS: ""
       # Towards the caller: our certificate, and theirs is checked against the CA and its revocation lists
       SSL_CERT_FILE: /etc/larkspur/waf.crt
       SSL_CERT_KEY_FILE: /etc/larkspur/waf.key
@@ -650,7 +652,7 @@ services:
 
   # The front door's own guard: the same as in Lab 29, with another list of arguments.
   waf-gateway:
-    image: owasp/modsecurity-crs:4.31.0-nginx-202612200312
+    image: owasp/modsecurity-crs:4.32.0-nginx-202612220412
     container_name: c5-waf-gateway
     profiles: [lake]
     networks: [c5-edge, c5-internal]

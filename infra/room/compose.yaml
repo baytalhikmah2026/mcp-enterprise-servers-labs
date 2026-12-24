@@ -19,7 +19,7 @@ services:
     mem_limit: 128m
 
   desk: # one computer in the room: our programs, our documents, and nothing to do until somebody sits down
-    image: larkspur:0.7.0
+    image: larkspur:0.7.1
     pull_policy: never
     container_name: c5-room-desk
     entrypoint: [python, -c, "import signal; signal.pause()"]

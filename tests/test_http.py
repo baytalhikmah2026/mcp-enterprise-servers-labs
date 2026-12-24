@@ -80,3 +80,12 @@ def test_only_listed_web_pages_may_call(web):
 def test_metrics_are_readable(web):
     list_documents(web)
     assert 'larkspur_tool_calls_total{outcome="ok",tool="list_documents"}' in web.get("/metrics").text
+
+
+def test_a_letter_with_a_thousand_envelopes(web):
+    """An argument inside an argument inside an argument ... Opening them all costs us more than writing them costs the sender."""
+    nested = "x"
+    for _ in range(1000):
+        nested = {"a": nested}
+    assert call_tool(web, "list_documents", {"deep": nested}, token="any").status_code == 400
+    assert list_documents(web).status_code == 200  # and the next caller doesn't notice

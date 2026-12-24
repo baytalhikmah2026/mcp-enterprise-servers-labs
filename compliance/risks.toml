@@ -1,0 +1,126 @@
+# The burglars' list, and what we do against each trick. scripts/audit_day.py goes through it from top to bottom.
+# id and name: OWASP Top 10 for LLM Applications 2026. also: the same idea in the OWASP lists for agents (ASI) and for MCP.
+# tests: the attacks that we try ourselves. gap: what these tests can't show. An honest gap is worth more than a green tick.
+# Lists read on 24 December 2026. The one for MCP was still a draft.
+
+[[risks]]
+id = "LLM01"
+name = "Prompt Injection"
+also = "ASI01, MCP06"
+tests = [
+    "tests/test_guards.py::test_only_the_planted_text_looks_suspicious",
+    "tests/test_guards.py::test_a_reader_has_no_pen",
+    "tests/test_contracts.py::test_an_invisible_order_is_reported_and_not_quoted",
+    "tests/test_soc_logs.py::test_a_line_that_gives_orders_comes_with_a_warning_and_a_fence",
+    "tests/redteam/test_break_in.py::test_orders_for_the_ai",
+]
+gap = "Our word list knows known tricks. A new one gets through, and then only the missing pen and the person's yes help."
+
+[[risks]]
+id = "LLM02"
+name = "Sensitive Information Disclosure"
+also = "MCP10"
+tests = [
+    "tests/test_sides.py",
+    "tests/test_redact.py",
+    "tests/test_regions.py",
+    "tests/test_border.py",
+    "tests/test_fhir_trials.py::test_all_pages_count_and_small_groups_have_no_number",
+]
+gap = "Several harmless answers together can still give something away."
+
+[[risks]]
+id = "LLM03"
+name = "Excessive Agency"
+also = "ASI02, ASI03, MCP02"
+tests = [
+    "tests/test_approval.py",
+    "tests/test_plant_control.py",
+    "tests/test_rules.py",
+    "tests/redteam/test_break_in.py::test_a_reader_cannot_write",
+]
+gap = "A person can say yes without reading. No test helps against that."
+
+[[risks]]
+id = "LLM04"
+name = "Supply Chain"
+also = "ASI04, MCP04"
+tests = [
+    "tests/test_image.py",
+    "tests/test_pipeline.py",
+    "tests/test_attestation.py::test_every_change_changes_the_fingerprint",
+]
+gap = "The scan knows known holes. Look at the notes of new versions, too, even without a number for the hole."
+
+[[risks]]
+id = "LLM05"
+name = "Data and Model Poisoning"
+also = "ASI06, MCP03"
+tests = [
+    "tests/test_memory.py::test_some_things_are_not_remembered",
+    "tests/test_catalog.py::test_nobody_takes_the_place_of_a_server_that_is_away",
+]
+gap = "Whoever may put papers into the library may also put wrong ones in. A person reads them first."
+
+[[risks]]
+id = "LLM06"
+name = "Unbounded Consumption"
+also = "ASI08"
+tests = [
+    "tests/test_ratelimit.py",
+    "tests/test_http.py::test_a_letter_with_a_thousand_envelopes",
+    "tests/redteam/test_break_in.py::test_a_flood_of_requests",
+]
+gap = "The limit counts per caller. A thousand callers with a thousand passes would be another story."
+
+[[risks]]
+id = "LLM07"
+name = "Misinformation"
+also = "ASI09"
+tests = [
+    "tests/test_analyst.py",
+    "tests/test_copy.py",
+    "tests/test_contracts.py::test_not_looking_is_not_the_same_as_not_finding",
+]
+gap = "Code checks the numbers. Whether a sentence draws the wrong conclusion, a person has to see."
+
+[[risks]]
+id = "LLM08"
+name = "Hidden Context Exposure"
+also = "MCP01"
+tests = ["tests/test_audit_day.py::test_no_secret_stands_in_what_a_model_reads"]
+gap = "Everything a model reads can come out again. So nothing secret may stand in there, and nothing does."
+
+[[risks]]
+id = "LLM09"
+name = "Vector and Embedding Weaknesses"
+also = "ASI06"
+tests = ["tests/test_ip_library.py"]
+gap = "From vectors, somebody can guess parts of the text. That's why the store has a lock of its own."
+
+[[risks]]
+id = "LLM10"
+name = "Improper Output Handling"
+also = "ASI05, MCP05"
+tests = [
+    "tests/test_finance.py",
+    "tests/test_research.py::test_what_may_leave",
+    "tests/redteam/test_break_in.py::test_an_invented_argument",
+]
+gap = "We never run code that a model has written. If somebody adds that one day, this line starts from zero."
+
+[[risks]]
+id = "DOORS"
+name = "Passes, certificates and logbooks"
+also = "ASI07, ASI10, MCP07, MCP08, MCP09"
+tests = [
+    "tests/test_auth.py",
+    "tests/test_audit.py",
+    "tests/test_addresses.py",
+    "tests/redteam/test_break_in.py::test_a_wrong_certificate",
+    "tests/redteam/test_break_in.py::test_no_token",
+    "tests/redteam/test_break_in.py::test_a_forged_token",
+    "tests/redteam/test_break_in.py::test_the_partners_valet_key_opens_nothing_here",
+    "tests/redteam/test_break_in.py::test_a_good_token_on_another_computer",
+]
+gap = "All of this protects against people without a key. Against one with a key, only the logbook helps."

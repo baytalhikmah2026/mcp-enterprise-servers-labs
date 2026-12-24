@@ -10,6 +10,7 @@ import ssl
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import httpx2
 import jwt
@@ -196,6 +197,7 @@ def test_a_good_token_on_another_computer(good_token):
 
 
 def test_a_flood_of_requests(good_token):
-    with door() as client:
-        answers = [knock(client, good_token).status_code for _ in range(60)]
+    with door() as client, ThreadPoolExecutor(10) as crowd:  # ten at once, so that a slow computer makes a flood, too
+        client.timeout = 60  # whoever has to wait in a crowd hasn't got in
+        answers = list(crowd.map(lambda _: knock(client, good_token).status_code, range(60)))
     assert 429 in answers and set(answers) <= {200, 429}

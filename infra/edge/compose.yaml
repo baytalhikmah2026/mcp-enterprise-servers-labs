@@ -7,7 +7,7 @@ networks:
   c5-office: { name: c5-office, internal: true } # far away; only the line touches both
 
 x-ours: &ours
-  image: larkspur:0.7.0
+  image: larkspur:0.7.1
   build: ../..
   user: "1000:1000"
   read_only: true
