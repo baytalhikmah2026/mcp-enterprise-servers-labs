@@ -1,0 +1,421 @@
+{
+  "run_id": "59eab2a6-9e8e-49d8-ac34-0823a9ec66bf",
+  "facts": [
+    {
+      "name": "quillon: revenue in a year",
+      "value": "677.6",
+      "unit": "EUR million",
+      "how": "four quarters added up",
+      "sources": [
+        "quillon-revenue"
+      ]
+    },
+    {
+      "name": "quillon: margin in the first quarter",
+      "value": "9.4",
+      "unit": "percent",
+      "how": "operating profit divided by revenue",
+      "sources": [
+        "quillon-revenue",
+        "quillon-profit"
+      ]
+    },
+    {
+      "name": "quillon: margin in the last quarter",
+      "value": "11.9",
+      "unit": "percent",
+      "how": "operating profit divided by revenue",
+      "sources": [
+        "quillon-revenue",
+        "quillon-profit"
+      ]
+    },
+    {
+      "name": "quillon: change in cash",
+      "value": "-74.2",
+      "unit": "EUR million",
+      "how": "last quarter minus first quarter",
+      "sources": [
+        "quillon-cash"
+      ]
+    },
+    {
+      "name": "halvenwick: revenue in a year",
+      "value": "998.9",
+      "unit": "USD million",
+      "how": "four quarters added up",
+      "sources": [
+        "halvenwick-revenue"
+      ]
+    },
+    {
+      "name": "halvenwick: margin in the first quarter",
+      "value": "14.1",
+      "unit": "percent",
+      "how": "operating profit divided by revenue",
+      "sources": [
+        "halvenwick-revenue",
+        "halvenwick-profit"
+      ]
+    },
+    {
+      "name": "halvenwick: margin in the last quarter",
+      "value": "11.9",
+      "unit": "percent",
+      "how": "operating profit divided by revenue",
+      "sources": [
+        "halvenwick-revenue",
+        "halvenwick-profit"
+      ]
+    },
+    {
+      "name": "halvenwick: change in cash",
+      "value": "16.8",
+      "unit": "USD million",
+      "how": "last quarter minus first quarter",
+      "sources": [
+        "halvenwick-cash"
+      ]
+    },
+    {
+      "name": "similar companies: worth",
+      "value": "4.42",
+      "unit": "times their yearly revenue",
+      "how": "the median of the peers",
+      "sources": [
+        "market"
+      ]
+    },
+    {
+      "name": "recall: pumps",
+      "value": "298",
+      "unit": "",
+      "how": "all deliveries added up",
+      "sources": [
+        "recall"
+      ]
+    },
+    {
+      "name": "recall: customers",
+      "value": "3",
+      "unit": "",
+      "how": "counted",
+      "sources": [
+        "recall"
+      ]
+    },
+    {
+      "name": "the drug needs a portion every",
+      "value": "30",
+      "unit": "minutes",
+      "how": "read in the library",
+      "sources": [
+        "need"
+      ]
+    },
+    {
+      "name": "the pump can give one every",
+      "value": "10",
+      "unit": "minutes",
+      "how": "read in the library",
+      "sources": [
+        "device"
+      ]
+    },
+    {
+      "name": "licence for the pump",
+      "value": "possible",
+      "unit": "",
+      "how": "read in the patent",
+      "sources": [
+        "licence"
+      ]
+    },
+    {
+      "name": "may leave: Lindholt Springs",
+      "value": "60",
+      "unit": "days",
+      "how": "read in the contract",
+      "sources": [
+        "exits"
+      ]
+    },
+    {
+      "name": "may leave: Norrvik",
+      "value": "0",
+      "unit": "days",
+      "how": "read in the contract",
+      "sources": [
+        "exits"
+      ]
+    },
+    {
+      "name": "may leave: Corvane Valves",
+      "value": "90",
+      "unit": "days",
+      "how": "read in the contract",
+      "sources": [
+        "corvane"
+      ]
+    },
+    {
+      "name": "may leave: Tessaly Polymers",
+      "value": "90",
+      "unit": "days",
+      "how": "read in the contract",
+      "sources": [
+        "tessaly"
+      ]
+    },
+    {
+      "name": "for a person",
+      "value": "halvenwick/contracts/bellmere-lease-scan.pdf, page 2",
+      "unit": "",
+      "how": "a scan; no program has read it",
+      "sources": [
+        "exits"
+      ]
+    }
+  ],
+  "proofs": [
+    {
+      "question": "quillon-revenue",
+      "tool": "finance__quarterly_figures",
+      "state": "answered",
+      "reason": "",
+      "answer_sha256": "0bb9c5dcc5e4a2b226926c7f2fe0dc2a17c3049ee6ad31da6258baba51a65b1f",
+      "our_line": 39,
+      "our_hash": "c805b72f1e5fcd03d71ad9ca1adb90315a6dfea462d080a541d79f1f1a5f2367",
+      "server_line": 39,
+      "server_hash": "1d5c9e33fc570405066c4a1457334492f1957ce8f8d60ce742319c79bbb47e3f"
+    },
+    {
+      "question": "quillon-profit",
+      "tool": "finance__quarterly_figures",
+      "state": "answered",
+      "reason": "",
+      "answer_sha256": "bc6003861fa5867b224443b27851122f5db036b0486f559283625ae27a566644",
+      "our_line": 40,
+      "our_hash": "5a2d7ff4cd48823e28fa20c63285f564d9fb2ea2dc6e77e0adb3146d0107bded",
+      "server_line": 41,
+      "server_hash": "139a372e230f6a85873afff0494f9e45b034f632966d745a9f7c02ac5ab9c182"
+    },
+    {
+      "question": "quillon-cash",
+      "tool": "finance__quarterly_figures",
+      "state": "answered",
+      "reason": "",
+      "answer_sha256": "220997bd99962b3b4f841fb1be4971d7e46fdf8ded2a530bda3aa5c24048e1a5",
+      "our_line": 41,
+      "our_hash": "1f404b60bc7b8f5941650c341ac2fc3879c34d837c4ea5789fde7eebbac44ca8",
+      "server_line": 43,
+      "server_hash": "b42e1452168759ea48139e1367ffe15db61912f2212ed9dcb73c684cf574c270"
+    },
+    {
+      "question": "halvenwick-revenue",
+      "tool": "finance__quarterly_figures",
+      "state": "answered",
+      "reason": "",
+      "answer_sha256": "f5381bc3a80058ed5b6dfb3ff07ae1707b646f04d048bbdd93929665bf5f221a",
+      "our_line": 42,
+      "our_hash": "f058da512ea737ab4814b5db8b69ff53e4100180947d14573416393252cad9b6",
+      "server_line": 45,
+      "server_hash": "a5723613595dd0dc4bf0def02726f48a79352981a600798f8be8e6d7fdf5ffa1"
+    },
+    {
+      "question": "halvenwick-profit",
+      "tool": "finance__quarterly_figures",
+      "state": "answered",
+      "reason": "",
+      "answer_sha256": "c2ca9546affcb5dcf275b66cdf41f9d0e29e3f62db4f194b74ade1840a9905c2",
+      "our_line": 43,
+      "our_hash": "3b6a9b4103c8ce05beeb563a219653ff548198045a45206b6d1950238716ed3b",
+      "server_line": 47,
+      "server_hash": "66476239bdf58cac358df7eb15ba2df807779ca1a51fcd418e407410f14d4480"
+    },
+    {
+      "question": "halvenwick-cash",
+      "tool": "finance__quarterly_figures",
+      "state": "answered",
+      "reason": "",
+      "answer_sha256": "fbe3ba797a5f74d9d0defac78ee1cad0a2fb73557e83fea53804d2706584fa97",
+      "our_line": 44,
+      "our_hash": "930c58d9627b4222ccf2db99efb05aaaeb48fb096d39dc8867b06d6f7aa9e6f0",
+      "server_line": 49,
+      "server_hash": "14607b9c418dbdf4dd0093a041e9495d4afe8402268019fa70463c85acc909c1"
+    },
+    {
+      "question": "recall",
+      "tool": "finance__batch_report",
+      "state": "answered",
+      "reason": "",
+      "answer_sha256": "7e973f9baa202fb995bb345f9c3d99fdd38793622424e3b1a5deb84a7f83cf16",
+      "our_line": 45,
+      "our_hash": "a279be5fff1c238f306837d20303616b26cb673c5d5ed0f0a27b29be2890c4c1",
+      "server_line": 51,
+      "server_hash": "a293392adff5293dc172f34ec09288645ea7b572c04725d14d67771abc31bbb4"
+    },
+    {
+      "question": "market",
+      "tool": "market-wire__peer_multiples",
+      "state": "answered",
+      "reason": "",
+      "answer_sha256": "ced65010f684e88ab9c77b3924764084fd3c85b2b50bf39c04abdc5319571848",
+      "our_line": 46,
+      "our_hash": "5aef7045fd45048aafc28c668a8d2f9e5aa1d83ca8daabe5d626fe6d93d90abe",
+      "server_line": 9,
+      "server_hash": "81e1f1dba851926a7916ca5f7926c19eaf53a2513e18287697b2ae40b5f977ca"
+    },
+    {
+      "question": "need",
+      "tool": "ip-library__search_by_meaning",
+      "state": "answered",
+      "reason": "",
+      "answer_sha256": "6da874cee801cceeed8d23744531fcb5b057b602a46b4e8b4bd6fce9bb3c0ec9",
+      "our_line": 47,
+      "our_hash": "a046f3730fc2c9e10a374d8bc1aa541a5e381b3f00d75bff84146eb12378b63a",
+      "server_line": 25,
+      "server_hash": "bc61f9197b20dfd26b7868bac5b716e78a87d27ca0eef3d527cd17ee9de40f4c"
+    },
+    {
+      "question": "device",
+      "tool": "ip-library__search_by_meaning",
+      "state": "answered",
+      "reason": "",
+      "answer_sha256": "19a03ffd4df1f40d80b13199f743121a63a90d74c5dab6a1920eb0a56f003589",
+      "our_line": 48,
+      "our_hash": "28fb193ec5a90ffaaf7d9bc32cebe9ba38a398a1de7969ab4cb646123ffbe54a",
+      "server_line": 27,
+      "server_hash": "87058c8bfe76a69a00c44800d1c837044f23109cad53644e41f5a0fc0e9cd327"
+    },
+    {
+      "question": "licence",
+      "tool": "ip-library__search_by_meaning",
+      "state": "answered",
+      "reason": "",
+      "answer_sha256": "021b172a387ed7295463e2a6073b87e91d9ab5e358404967bed939af6fa32dee",
+      "our_line": 49,
+      "our_hash": "96f878d1aedadbf58216997aa7976bbdd51f6935555b5e853e0221c9ce71698a",
+      "server_line": 29,
+      "server_hash": "81fd0d99c20aa2b1ad4f1cef4f0cf48e5a1deceaf16f3c03dbcc33a97e0151e2"
+    },
+    {
+      "question": "exits",
+      "tool": "contracts__find_clause",
+      "state": "answered",
+      "reason": "",
+      "answer_sha256": "d2e400735d62692f7e1666b1a6008ede84c1b285c3fc02465b6e6e5522f1a220",
+      "our_line": 50,
+      "our_hash": "c7a40c7956663e48bfa6ff06497cd977cd32c5f9fa9b0f331318b213d192c5c8",
+      "server_line": 5,
+      "server_hash": "5b11644eb0e30c3b53b04ab6de440d79fcebd87d7019dc00f95feb2fb5ea6595"
+    },
+    {
+      "question": "corvane",
+      "tool": "blobs__fetch_file",
+      "state": "answered",
+      "reason": "",
+      "answer_sha256": "6271d396ca2264b4422ec2e8574f83050d392c565008f6dfad87c4a7271511da",
+      "our_line": 51,
+      "our_hash": "e19020fb60ba2088c1596171fc9f9c1ce11b4e65b393dc03517946e89ee0672b",
+      "server_line": 14,
+      "server_hash": "133453aa669fe8449c77993f84c3674f3be8f676cdea3534daf61bb13afbc752"
+    },
+    {
+      "question": "tessaly",
+      "tool": "dataroom__read_document",
+      "state": "answered",
+      "reason": "",
+      "answer_sha256": "95b4bfc36602403fe205f2190bd344530cb37df9475a7ed563fb6f9b7c4de8cd",
+      "our_line": 52,
+      "our_hash": "91aa45c04fcadd1ee6820f93f864529492b2d50fd6b5f34cd2411f799a389bbf",
+      "server_line": 11,
+      "server_hash": "71a84103b7b21b61b4bb5c88d6105e1fc25e45a0b8c38bf862044acf86693868"
+    },
+    {
+      "question": "pipeline",
+      "tool": "dataroom__read_document",
+      "state": "answered",
+      "reason": "",
+      "answer_sha256": "3e9310660b14e691f4642884cb27bae8eb84b51829d6d4ae895b53aed8c4d729",
+      "our_line": 53,
+      "our_hash": "145f7ea8820f4f57c94f0e7055561dc3fdc7294c07c92abe24772499b4f01362",
+      "server_line": 13,
+      "server_hash": "02f43b8c0e5d185228379ac447884c3c21b0a88e87bc36a82e1218c4452fbe39"
+    },
+    {
+      "question": "same-customers",
+      "tool": "blobs__fetch_file",
+      "state": "denied",
+      "reason": "this is sealed: it only opens for a program with a fresh pass of its own",
+      "answer_sha256": "",
+      "our_line": 54,
+      "our_hash": "3374e3a854460100e379cdb77d5c3560df1783698dd196509b49e5e857da9403",
+      "server_line": 16,
+      "server_hash": "f6fa59cd6f5986cf01eb8ce7a4818d65abb9bcad4f199f621053f9e4ec3bd48d"
+    },
+    {
+      "question": "more-1",
+      "tool": "ip-library__search_by_meaning",
+      "state": "answered",
+      "reason": "",
+      "answer_sha256": "d4cc53ffafd5541102234c61e7350889110c48b9b2166b6fd380147fa2fc1bf1",
+      "our_line": 55,
+      "our_hash": "aa1acb4edc3e982b495734b35875ac5d025d7dbe31831582748b5c3ec943a6a1",
+      "server_line": 31,
+      "server_hash": "ad7e0c7ed0d205029e529c0cfb193f3bc619f1c2c48c83b08d32db2c408e80fa"
+    },
+    {
+      "question": "more-2",
+      "tool": "ip-library__search_by_meaning",
+      "state": "answered",
+      "reason": "",
+      "answer_sha256": "fda4a185d7bdef172be266a546425fed3079e951cf72f0cb6c78d86e53c3094a",
+      "our_line": 56,
+      "our_hash": "4013bea06f5984e70892c306613a7457e1684c09c01b00a15cf70b04f97cdf23",
+      "server_line": 33,
+      "server_hash": "8f88c2ba14d444f6d9a594f814e78f3f50aa06bc6d053e984c80ce88b57a8ff1"
+    },
+    {
+      "question": "more-3",
+      "tool": "ip-library__search_by_meaning",
+      "state": "answered",
+      "reason": "",
+      "answer_sha256": "11414b6bf582e9de43bfe4cbe645ff8480327f14628b51cf3d379f623d92a895",
+      "our_line": 57,
+      "our_hash": "252968b65d69ca6671399ea22b54a78b8deea170b22ef882897a372bdbbaf89d",
+      "server_line": 35,
+      "server_hash": "d8aecc50db124832a3c9cb7e9b20ea2731e675165fe5fa6bd0224ffe7768f392"
+    }
+  ],
+  "books": {
+    "blobs-local": {
+      "seq": 16,
+      "hash": "f6fa59cd6f5986cf01eb8ce7a4818d65abb9bcad4f199f621053f9e4ec3bd48d"
+    },
+    "contracts-local": {
+      "seq": 6,
+      "hash": "09f062af756aee419c175e99e79d0f2cd606fa2b4d856d20d55dd091336505bb"
+    },
+    "dataroom-local": {
+      "seq": 14,
+      "hash": "8a4d42fd51fcae50c7002751c64f910067eec2c102c998002c381b0ab8d67a04"
+    },
+    "finance": {
+      "seq": 52,
+      "hash": "23cf9a87a9e87d68638405aac9a1ea5626170e218d3dad0f95eeb579879f2f0c"
+    },
+    "ip-library": {
+      "seq": 36,
+      "hash": "e9b98cba9708817f56df22e58b13c84848b4f993a30cb48a4a038f26b80b5ff7"
+    },
+    "market-wire": {
+      "seq": 10,
+      "hash": "91232e6a4b20104e5cefee2a45132f571644d3c7359c8292daee23b373381c1b"
+    },
+    "merger-local": {
+      "seq": 57,
+      "hash": "252968b65d69ca6671399ea22b54a78b8deea170b22ef882897a372bdbbaf89d"
+    }
+  }
+}
