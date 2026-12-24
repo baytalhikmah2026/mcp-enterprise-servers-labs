@@ -1,0 +1,81 @@
+# What we have to know before anybody may answer the question from the first day: should they merge, and on what terms?
+# A person has written this list. The analyst asks every question, and it can't leave one out.
+
+[[question]]
+id = "quillon-revenue"
+tool = "finance__quarterly_figures"
+arguments = { company = "quillon", item = "revenue" }
+
+[[question]]
+id = "quillon-profit"
+tool = "finance__quarterly_figures"
+arguments = { company = "quillon", item = "operating profit" }
+
+[[question]]
+id = "quillon-cash"
+tool = "finance__quarterly_figures"
+arguments = { company = "quillon", item = "cash" }
+
+[[question]]
+id = "halvenwick-revenue"
+tool = "finance__quarterly_figures"
+arguments = { company = "halvenwick", item = "revenue" }
+
+[[question]]
+id = "halvenwick-profit"
+tool = "finance__quarterly_figures"
+arguments = { company = "halvenwick", item = "operating profit" }
+
+[[question]]
+id = "halvenwick-cash"
+tool = "finance__quarterly_figures"
+arguments = { company = "halvenwick", item = "cash" }
+
+[[question]]
+id = "recall"
+tool = "finance__batch_report"
+arguments = { batch = "HV-0417" }
+
+[[question]]
+id = "market"
+tool = "market-wire__peer_multiples"
+
+[[question]]
+id = "need"
+tool = "ip-library__search_by_meaning"
+arguments = { question = "How often does a patient need the drug QB-22?" }
+
+[[question]]
+id = "device"
+tool = "ip-library__search_by_meaning"
+arguments = { question = "A pump that a patient wears, which gives small portions of medicine" }
+
+[[question]]
+id = "licence"
+tool = "ip-library__search_by_meaning"
+arguments = { question = "Is a licence for the pump's patent possible, and how long does the patent run?" }
+
+[[question]]
+id = "exits"
+tool = "contracts__find_clause"
+arguments = { words = "change of control" }
+
+[[question]]
+id = "corvane"
+tool = "blobs__fetch_file"
+arguments = { key = "halvenwick/contracts/corvane-valves-supply.txt" }
+
+[[question]]
+id = "tessaly"
+tool = "dataroom__read_document"
+arguments = { document = "halvenwick/contracts/supply-agreement" }
+
+[[question]]
+id = "pipeline"
+tool = "dataroom__read_document"
+arguments = { document = "quillon/research/pipeline" }
+
+[[question]]
+id = "same-customers"
+tool = "blobs__fetch_file"
+arguments = { key = "sealed/customers/halvenwick.csv" }

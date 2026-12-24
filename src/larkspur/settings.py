@@ -175,6 +175,11 @@ class Settings(BaseSettings):
     # Lab 70: the analyst's team, and where its reports lie
     analyst_servers: str = "larkspur-finance,larkspur-graph,larkspur-blobs,larkspur-memory"
     reports_dir: Path = Path("var/reports")
+    # Lab 97: the team for the final question: three over the network, three on this computer
+    merger_servers: str = (
+        "larkspur-finance-http,larkspur-ip-library-http,larkspur-market-wire-http,"
+        "larkspur-contracts,larkspur-blobs,larkspur-dataroom"
+    )
     # Lab 73: the sealed desk, and the file with its pass (None = we have no pass to show)
     sealed_desk_secret: SecretStr = SecretStr("")
     pass_file: Path | None = None
