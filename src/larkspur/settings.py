@@ -194,6 +194,10 @@ class Settings(BaseSettings):
     # Lab 85: the inventory server's way into the vault (scripts/vault_setup.sh writes it)
     inventory_role_id: str = ""
     inventory_secret_id: SecretStr = SecretStr("")
+    # Lab 86: the controller of hall 2 (a pretend one!), and how long we wait for its answer
+    plc_host: str = "127.0.0.1"
+    plc_port: int = 5020
+    plc_seconds: float = 3
 
 
 if __name__ == "__main__":

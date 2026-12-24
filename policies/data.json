@@ -5,7 +5,8 @@
     "advisors": ["advisor-lead", "clean-team"],
     "plant people": ["advisor-lead", "clean-team", "halvenwick-staff"],
     "study team": ["quillon-staff"],
-    "warehouse": ["halvenwick-staff"]
+    "warehouse": ["halvenwick-staff"],
+    "hall crew": ["halvenwick-staff"]
   },
   "tools": {
     "who_am_i": "everyone",
@@ -54,7 +55,9 @@
     "failed_logins": "everyone",
     "search_logs": "everyone",
     "stock_levels": "plant people",
-    "reserve_stock": "warehouse"
+    "reserve_stock": "warehouse",
+    "hall_climate": "plant people",
+    "set_cooling": "hall crew"
   },
   "touches": {
     "read_document": "dataroom://{document}",
@@ -71,7 +74,9 @@
     "failed_logins": "soc://{company}/{day}",
     "search_logs": "soc://{company}/{day}",
     "stock_levels": "stock://levels/all",
-    "reserve_stock": "stock://orders/{order_key}"
+    "reserve_stock": "stock://orders/{order_key}",
+    "hall_climate": "plc://halls/{hall}",
+    "set_cooling": "plc://halls/{hall}"
   },
   "labels": {
     "dataroom://shared/": { "side": "shared", "sensitivity": "open" },
@@ -109,6 +114,7 @@
     "fhir://": { "side": "quillon", "sensitivity": "personal", "region": "eu" },
     "soc://quillon/": { "side": "quillon", "sensitivity": "clean-team", "purposes": ["valuation", "antitrust-review"] },
     "soc://halvenwick/": { "side": "halvenwick", "sensitivity": "clean-team", "purposes": ["valuation", "antitrust-review"] },
-    "stock://": { "side": "halvenwick", "sensitivity": "internal" }
+    "stock://": { "side": "halvenwick", "sensitivity": "internal" },
+    "plc://": { "side": "halvenwick", "sensitivity": "internal" }
   }
 }

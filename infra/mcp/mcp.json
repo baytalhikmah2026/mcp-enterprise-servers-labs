@@ -133,6 +133,18 @@
       "url": "https://localhost:8115/mcp",
       "protocolEra": "modern"
     },
+    "larkspur-plant-control": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "larkspur-plant-control"],
+      "protocolEra": "modern",
+      "connectionTimeout": 60000
+    },
+    "larkspur-plant-control-http": {
+      "type": "streamable-http",
+      "url": "https://localhost:8116/mcp",
+      "protocolEra": "modern"
+    },
     "larkspur-overview": {
       "type": "stdio",
       "command": "uv",

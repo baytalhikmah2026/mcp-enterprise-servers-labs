@@ -6,7 +6,7 @@ from larkspur.settings import Settings
 PORTS = {
     "dataroom": 8101, "finance": 8102, "ip-library": 8103, "blobs": 8104, "plant-stream": 8106, "gateway": 8107,
     "memory": 8108, "numbers-desk": 8109, "sealed-desk": 8111, "market-wire": 8113,
-    "inventory": 8115,
+    "inventory": 8115, "plant-control": 8116,
 }
 
 
@@ -37,4 +37,5 @@ def scopes_for(settings: Settings, address: str) -> list[str]:
     name = names.get(urlsplit(address).port, "dataroom")
     if name == "dataroom":
         return settings.agent_scopes.split()
-    return [f"{name}:read", f"{name}:write"] if name in ("memory", "inventory") else [f"{name}:read"]
+    writes = ("memory", "inventory", "plant-control")
+    return [f"{name}:read", f"{name}:write"] if name in writes else [f"{name}:read"]

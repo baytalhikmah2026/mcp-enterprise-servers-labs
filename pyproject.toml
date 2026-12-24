@@ -27,6 +27,7 @@ dependencies = [
     "pydantic-settings==2.16.4",
     "pyjwt[crypto]==2.15.1",
     "pymilvus==3.0.5",
+    "pymodbus==3.16.3",
     "pypdf==7.4.2",
     "redis==8.2.1",
     "spacy==3.8.21",
@@ -52,7 +53,9 @@ larkspur-fhir-trials = "larkspur.servers.fhir_trials:main"
 larkspur-contracts = "larkspur.servers.contracts:main"
 larkspur-soc-logs = "larkspur.servers.soc_logs:main"
 larkspur-inventory = "larkspur.servers.inventory:main"
+larkspur-plant-control = "larkspur.servers.plant_control:main"
 larkspur-market-wire = "larkspur.servers.market_wire:main"
+larkspur-hall-2 = "larkspur.mock.hall:main"
 larkspur-market-feed = "larkspur.mock.market_feed:main"
 larkspur-memory = "larkspur.servers.memory:main"
 larkspur-finance = "larkspur.servers.finance:main"
