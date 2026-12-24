@@ -1,0 +1,21 @@
+# On top of compose.yaml, for the final question: three servers, each with a door of its own.
+# In the lake, they stand behind the gateway, which counts the calls. Here nobody stands in front of them, so they count themselves.
+# scripts/capstone.sh uses this file.
+x-door: &counts
+  LARKSPUR_VALKEY_URL: redis://valkey:6379
+
+services:
+  finance:
+    networks: [c5-edge] # it comes on top of the networks that the service already has
+    ports: ["127.0.0.1:8102:8102"]
+    environment: *counts
+
+  ip-library:
+    networks: [c5-edge]
+    ports: ["127.0.0.1:8103:8103"]
+    environment: *counts
+
+  market-wire:
+    networks: [c5-edge]
+    ports: ["127.0.0.1:8113:8113"]
+    environment: *counts

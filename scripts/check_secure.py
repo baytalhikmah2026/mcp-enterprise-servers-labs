@@ -1,6 +1,6 @@
-"""Check the secured data room from the outside: it serves us, and nobody else.
+"""Check a secured server from the outside: it serves us, and nobody else. Without a name, it's the data room's turn.
 
-Run from the project folder, with the server running:  uv run python scripts/check_secure.py
+Run from the project folder, with the server running:  uv run python scripts/check_secure.py [larkspur-finance-http]
 """
 import ssl
 import sys
@@ -12,7 +12,7 @@ from larkspur.client.agent import connect, load_server
 from larkspur.security.tls import client_context
 from larkspur.settings import Settings
 
-SERVER = "larkspur-dataroom-http"
+SERVER = sys.argv[1] if len(sys.argv) > 1 else "larkspur-dataroom-http"
 failures = 0
 
 
@@ -44,6 +44,10 @@ async def main() -> None:
         report((await http.post(address)).status_code == 401, "asks a caller without a token for one")
     our_ca_only = ssl.create_default_context(cafile=settings.certs_dir / "ca.crt")
     report(await turned_away(address, verify=our_ca_only), "turns away a caller without a certificate")
+    if (stranger := settings.certs_dir / "redteam/stranger.crt").exists():  # from a CA that we don't know (Lab 30)
+        theirs = ssl.create_default_context(cafile=settings.certs_dir / "ca.crt")
+        theirs.load_cert_chain(stranger, stranger.with_suffix(".key"))
+        report(await turned_away(address, verify=theirs), "turns away a stranger's certificate")
     report(await turned_away(address.replace("https://", "http://")), "does not speak plain HTTP")
 
 

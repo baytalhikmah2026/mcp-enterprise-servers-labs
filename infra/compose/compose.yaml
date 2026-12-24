@@ -672,6 +672,29 @@ services:
       interval: 5s
     restart: unless-stopped
 
+  # The vendor of share prices (a pretend one), and our server for it (profile "capstone").
+  market-feed:
+    <<: *larkspur
+    container_name: c5-market-feed
+    profiles: [capstone]
+    entrypoint: larkspur-market-feed
+    command: []
+    env_file: ${HOME}/.config/larkspur/market.env # only the key for its own door. scripts/capstone.sh writes it
+    volumes: [] # a stranger's program sees none of our folders
+
+  market-wire:
+    <<: *larkspur
+    container_name: c5-market-wire
+    profiles: [capstone]
+    command: market-wire
+    environment:
+      <<: *inside
+      LARKSPUR_MARKET_URL: http://market-feed:8192
+    healthcheck:
+      test: [CMD, python, -c, "import socket; socket.create_connection(('localhost', 8113), 2)"]
+      interval: 5s
+      start_period: 60s
+
   # Our own shelf for finished images (profile "registry"). Only this computer can reach it.
   registry:
     image: registry:3.1.4@sha256:5899cc96578f6bebce9d7cf8a910ced5f15b42ca5914544d2552ba8e89cfb92a
