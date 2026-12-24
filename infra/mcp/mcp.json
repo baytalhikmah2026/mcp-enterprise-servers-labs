@@ -88,6 +88,18 @@
       "url": "https://localhost:8111/mcp",
       "protocolEra": "modern"
     },
+    "larkspur-market-wire": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "larkspur-market-wire"],
+      "protocolEra": "modern",
+      "connectionTimeout": 60000
+    },
+    "larkspur-market-wire-http": {
+      "type": "streamable-http",
+      "url": "https://localhost:8113/mcp",
+      "protocolEra": "modern"
+    },
     "larkspur-overview": {
       "type": "stdio",
       "command": "uv",

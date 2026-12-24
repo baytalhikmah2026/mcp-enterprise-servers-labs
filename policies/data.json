@@ -40,7 +40,9 @@
     "share_document": "advisors",
     "ask_numbers_desk": "advisors",
     "start_report": "advisors",
-    "shared_customers": "advisors"
+    "shared_customers": "advisors",
+    "peer_prices": "everyone",
+    "peer_multiples": "everyone"
   },
   "touches": {
     "read_document": "dataroom://{document}",
@@ -82,6 +84,7 @@
     "job://": { "side": "advisor", "sensitivity": "internal" },
     "compliance://": { "side": "advisor", "sensitivity": "internal" },
     "plant://": { "side": "halvenwick", "sensitivity": "internal" },
-    "finance://schema/": { "side": "shared", "sensitivity": "open" }
+    "finance://schema/": { "side": "shared", "sensitivity": "open" },
+    "market://": { "side": "shared", "sensitivity": "open" }
   }
 }

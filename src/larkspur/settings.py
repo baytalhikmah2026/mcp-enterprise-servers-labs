@@ -181,6 +181,12 @@ class Settings(BaseSettings):
     # Lab 76: how many of us may talk to one server behind the front door at once, and how long the next one waits
     lake_places: int = 10
     lake_wait_seconds: float = 2
+    # Lab 81: the price vendor, our key for it, the companies we compare with, and when a price is too old
+    market_url: str = "http://localhost:8192"
+    market_key: SecretStr = SecretStr("")
+    market_peers: str = "OSTM,KSTH,BRML,VNTO"
+    market_seconds: float = 30
+    market_stale_minutes: float = 20
 
 
 if __name__ == "__main__":

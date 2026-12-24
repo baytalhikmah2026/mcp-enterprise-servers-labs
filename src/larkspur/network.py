@@ -5,7 +5,7 @@ from larkspur.settings import Settings
 
 PORTS = {
     "dataroom": 8101, "finance": 8102, "ip-library": 8103, "blobs": 8104, "plant-stream": 8106, "gateway": 8107,
-    "memory": 8108, "numbers-desk": 8109, "sealed-desk": 8111,
+    "memory": 8108, "numbers-desk": 8109, "sealed-desk": 8111, "market-wire": 8113,
 }
 
 

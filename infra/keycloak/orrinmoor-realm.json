@@ -315,6 +315,24 @@
       ]
     },
     {
+      "name": "market-wire:read",
+      "description": "Read share prices of comparable companies",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Read share prices of comparable companies"
+      },
+      "protocolMappers": [
+        {
+          "name": "for localhost:8113",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "https://localhost:8113/mcp", "access.token.claim": "true" }
+        }
+      ]
+    },
+    {
       "name": "sealed-desk:read",
       "description": "Ask the sealed desk",
       "protocol": "openid-connect",
@@ -351,7 +369,7 @@
       "directAccessGrantsEnabled": false,
       "defaultClientScopes": ["basic"],
       "optionalClientScopes": ["dataroom:read", "dataroom:write", "intranet:read", "finance:read", "ip-library:read", "blobs:read", "plant-stream:read", "gateway:read",
-        "memory:read", "memory:write", "numbers-desk:read", "sealed-desk:read"]
+        "memory:read", "memory:write", "numbers-desk:read", "sealed-desk:read", "market-wire:read"]
     },
     {
       "clientId": "larkspur-desk",
@@ -365,7 +383,7 @@
       "attributes": { "pkce.code.challenge.method": "S256" },
       "defaultClientScopes": ["basic"],
       "optionalClientScopes": ["dataroom:read", "dataroom:write", "finance:read", "ip-library:read", "blobs:read", "plant-stream:read", "gateway:read",
-        "memory:read", "memory:write", "numbers-desk:read", "sealed-desk:read"]
+        "memory:read", "memory:write", "numbers-desk:read", "sealed-desk:read", "market-wire:read"]
     },
     {
       "clientId": "larkspur-dataroom",
