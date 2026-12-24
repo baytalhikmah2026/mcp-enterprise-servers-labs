@@ -1,4 +1,6 @@
 """The shelf, made of a dictionary."""
+from datetime import date
+
 import pytest
 from redis.exceptions import ConnectionError
 
@@ -67,3 +69,24 @@ async def test_without_a_shelf_it_is_only_slower(settings):
     for _ in range(5):
         assert await ask(cache, "advisor", cellar) == ["fine"]
     assert cellar.walks == 5 and not cache.breaker.closed()
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("jar", [b'[{"amount": 412.0}]', b"\xdd\xff\xff\xff\xff", b"\xc4\xff", b"\x90" * 1_000_001])
+async def test_a_strange_jar_is_not_an_answer(settings, jar):
+    """Old JSON, "I hold four billion things", half a jar, and one that's too big: ask the source, and put a good one back."""
+    cache, cellar = Cache(settings, "finance", PaperShelf()), Cellar(["fine"])
+    await ask(cache, "advisor", cellar)
+    [label] = cache.shelf
+    cache.shelf[label] = jar
+    assert await ask(cache, "advisor", cellar) == await ask(cache, "advisor", cellar) == ["fine"]
+    assert cellar.walks == 2
+
+
+@pytest.mark.anyio
+async def test_dates_and_long_answers(settings):
+    cache = Cache(settings, "finance", PaperShelf())
+    for _ in range(2):  # from the source and from the shelf
+        assert str(await ask(cache, "advisor", Cellar([{"day": date(2026, 9, 30)}]))).count("2026") == 1
+    await ask(cache, "advisor", Cellar(["x" * 1_000_001]), "long")
+    assert len(cache.shelf) == 1

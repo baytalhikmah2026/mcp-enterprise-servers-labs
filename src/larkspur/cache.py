@@ -6,7 +6,8 @@ import random
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from pydantic_core import from_json, to_json
+import msgpack
+from pydantic_core import to_jsonable_python
 from redis.asyncio import Redis
 from redis.asyncio.retry import Retry
 from redis.backoff import NoBackoff
@@ -20,6 +21,20 @@ from larkspur.settings import Settings
 
 log = logging.getLogger(__name__)
 MINUTE, HOUR = 60, 3600
+FORMAT = "msgpack-1"  # part of every label: a new way of packing never finds the old jars
+LARGEST = 1_000_000  # bytes; nothing bigger goes on the shelf, and nothing bigger is opened
+
+
+def fill(answer: Any) -> bytes:
+    """The answer as a jar. Dates and models become plain words and numbers first, as in JSON."""
+    return msgpack.packb(to_jsonable_python(answer))
+
+
+def open_jar(jar: bytes) -> Any:
+    """What's inside. Somebody else could have put the jar there, so anything strange is a ValueError."""
+    if len(jar) > LARGEST:
+        raise ValueError("the jar is too big")
+    return msgpack.unpackb(jar)
 
 
 class Cache:
@@ -36,7 +51,7 @@ class Cache:
         """What is written on the jar. Everything that could change the answer has to be in here."""
         who = caller()
         rights = sorted(who.scopes) if who else []
-        what = json.dumps([__version__, question, values, rights], separators=(",", ":"))
+        what = json.dumps([__version__, FORMAT, question, values, rights], separators=(",", ":"))
         return f"cache:{self.server}:{side}:{hashlib.sha256(what.encode()).hexdigest()}"
 
     async def cached(self, side: str, question: str, *values: str, seconds: int, fetch: Callable[[], Awaitable]) -> Any:
@@ -44,13 +59,18 @@ class Cache:
         label = self.label(side, question, values)
         saved = await self.ask("get", label)
         if saved is not None:
-            CACHE_REQUESTS.labels(self.server, "hit").inc()
-            return from_json(saved)
+            try:
+                answer = open_jar(saved)
+                CACHE_REQUESTS.labels(self.server, "hit").inc()
+                return answer
+            except ValueError as error:
+                log.warning("a strange jar on the shelf, asking the source: %s", error)
         CACHE_REQUESTS.labels(self.server, "miss").inc()
         answer = await fetch()  # if this fails, nothing is kept
-        if answer:  # "nothing found" isn't kept either: it may be there a minute from now
+        jar = fill(answer) if answer else b""
+        if 0 < len(jar) <= LARGEST:  # "nothing found" isn't kept either: it may be there a minute from now
             # A little extra time, different for each jar, so that they don't all run out at the same moment
-            await self.ask("set", label, to_json(answer), ex=seconds + random.randint(0, seconds // 10))
+            await self.ask("set", label, jar, ex=seconds + random.randint(0, seconds // 10))
         return answer
 
     async def ask(self, command: str, *values: Any, **options: Any) -> Any:
