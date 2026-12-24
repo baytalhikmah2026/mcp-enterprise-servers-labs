@@ -1,0 +1,26 @@
+# How long may it take, and how much may be lost? People decide that before something happens, not computers after it.
+# rto: minutes until it works again. rpo: minutes of work that we can bear to lose.
+
+[database]
+what = "figures, batches, deliveries, the phone book, memories"
+rto = 15
+rpo = 2
+why = "in a recall, a hospital is waiting on the phone"
+
+[files]
+what = "contracts and other files, and Terraform's notebook"
+rto = 60
+rpo = 1440
+why = "they change a few times a week, and the originals are with the lawyers"
+
+[library]
+what = "the vectors of the patents and papers"
+rto = 60
+rpo = 1440
+why = "nothing is lost for good: we can make it again from the texts"
+
+[logbooks]
+what = "who has seen what, the seals and the receipts"
+rto = 1440
+rpo = 1440
+why = "nobody waits for them, but nobody can write them again either"

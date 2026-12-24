@@ -32,6 +32,9 @@ volumes:
   # The finance database's files (Lab 31).
   c5-postgres-data:
     name: c5-postgres-data
+  # Its diary: every change, minute by minute (Lab 93). In a volume of its own, so it survives when the database doesn't.
+  c5-postgres-wal:
+    name: c5-postgres-wal
   # Its copy at the second site (Lab 92).
   c5-postgres-us-data:
     name: c5-postgres-us-data
@@ -283,8 +286,15 @@ services:
     environment:
       POSTGRES_DB: larkspur
     env_file: ${HOME}/.config/larkspur/postgres.env # the passwords
+    entrypoint: [sh, -c, 'chown postgres /wal && exec docker-entrypoint.sh "$$0" "$$@"']
+    command: # the diary: a page goes into the archive when it's full, or after a minute if there's something on it
+      - postgres
+      - -carchive_mode=on
+      - -carchive_timeout=60
+      - -carchive_command=test ! -f /wal/%f.gz && gzip <%p >/wal/%f.new && mv /wal/%f.new /wal/%f.gz
     volumes:
       - c5-postgres-data:/var/lib/postgresql
+      - c5-postgres-wal:/wal
       - ../postgres:/docker-entrypoint-initdb.d:ro
     mem_limit: 256m
     healthcheck:
