@@ -7,8 +7,8 @@ import anyio
 from mcp import MCPError
 from mcp.server import CallNext, HandlerResult, MethodMiddleware, ServerRequestContext
 from mcp.types import (
-    INTERNAL_ERROR, INVALID_REQUEST, CallToolResult, GetPromptResult, ListResourcesResult, ListToolsResult,
-    ReadResourceResult, TextContent,
+    INTERNAL_ERROR, INVALID_REQUEST, CallToolResult, GetPromptResult, ListResourcesResult, ListResourceTemplatesResult,
+    ListToolsResult, ReadResourceResult, TextContent,
 )
 
 from larkspur.middleware import RUN_ID, how_it_ended
@@ -159,6 +159,19 @@ class Gate(MethodMiddleware):
         result = await call_next(ctx, params)
         there = [thing for thing in result.resources if self.still_there(str(thing.uri))]
         result.resources = [thing for thing in there if may_see(str(thing.uri))]
+        result.cache_scope = "private"
+        return result
+
+    async def on_list_resource_templates(self, ctx, params, call_next) -> ListResourceTemplatesResult:
+        """A pattern is shown only if there's a place behind it that the caller may open."""
+        result = await call_next(ctx, params)
+        places = DECISION.get().readable
+
+        def leads_somewhere(pattern: str) -> bool:
+            start = pattern.split("{")[0]  # "plc://halls/{hall}" begins with "plc://halls/"
+            return any(place.startswith(start) or start.startswith(place) for place in places)
+
+        result.resource_templates = [one for one in result.resource_templates if leads_somewhere(one.uri_template)]
         result.cache_scope = "private"
         return result
 

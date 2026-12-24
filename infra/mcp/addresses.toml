@@ -1,0 +1,103 @@
+# The address book of the deal. One entry for each kind of address. The rules aren't in here: who may go where is
+# decided by the labels in policies/data.json, and only there. tests/test_addresses.py compares this book with everything else.
+#   {name}   one piece, without a slash
+#   {+name}  a piece that may have slashes in it
+# New schemes: only a to z and 0 to 9, short, and never a second one for the same thing.
+
+[[address]]
+pattern = "dataroom://{+document}"
+server = "dataroom"
+about = "a document, or the index of a section"
+example = "dataroom://shared/brief/deal-brief"
+
+[[address]]
+pattern = "job://{job_id}"
+server = "dataroom"
+about = "what a long job has produced"
+example = "job://3f2a"
+
+[[address]]
+pattern = "compliance://audit-log"
+server = "dataroom"
+about = "the state of the logbooks"
+example = "compliance://audit-log"
+
+[[address]]
+pattern = "finance://schema"
+server = "finance"
+about = "the tables of the finance database"
+example = "finance://schema"
+
+[[address]]
+pattern = "library://{+document}"
+server = "ip-library"
+about = "a text from the library of patents and papers"
+example = "library://shared/brief"
+
+[[address]]
+pattern = "s3://{bucket}/{+key}"
+server = "blobs"
+about = "a file of the deal, a contract as PDF, for example"
+example = "s3://deal-files/shared/plan.pdf"
+
+[[address]]
+pattern = "plant://{plant}/latest"
+server = "plant-stream"
+about = "the last news from a plant"
+example = "plant://north/latest"
+
+# Module 9: one place for each trade
+
+[[address]]
+pattern = "market://peers/list"
+server = "market-wire"
+about = "the companies whose prices we compare"
+example = "market://peers/list"
+
+[[address]]
+pattern = "fhir://studies/{study}"
+server = "fhir-trials"
+about = "a medical study, only as groups of people"
+example = "fhir://studies/qb17-301"
+
+[[address]]
+pattern = "fhir://people/{person}"
+server = "fhir-trials"
+about = "one person in a study"
+example = "fhir://people/qb17-301-007"
+
+[[address]]
+pattern = "soc://{company}/{day}"
+server = "soc-logs"
+about = "one day in the log of a company"
+example = "soc://halvenwick/2026-08-19"
+
+[[address]]
+pattern = "stock://levels/{item}"
+server = "inventory"
+about = "how many of an item are free"
+example = "stock://levels/infusion-pump"
+
+[[address]]
+pattern = "stock://orders/{order_key}"
+server = "inventory"
+about = "one reservation"
+example = "stock://orders/norrvik-2026-09"
+
+[[address]]
+pattern = "plc://halls/{hall}"
+server = "plant-control"
+about = "a hall as its controller sees it"
+example = "plc://halls/hall-2"
+
+[[address]]
+pattern = "edge://halls/{hall}/history"
+server = "edge"
+about = "what a hall has written into its diary"
+example = "edge://halls/hall-2/history"
+
+[[address]]
+pattern = "lab://{company}/bench"
+server = "research"
+about = "tests on the workbench"
+example = "lab://quillon/bench"

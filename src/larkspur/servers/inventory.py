@@ -16,7 +16,7 @@ from hvac.exceptions import VaultError
 from mcp.server import MCPServer
 from mcp.server.auth.provider import TokenVerifier
 from mcp.server.mcpserver import AcceptedElicitation, Elicit, ElicitationResult, RequestStateSecurity, Resolve
-from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.mcpserver.exceptions import ResourceNotFoundError, ToolError
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
 from requests.exceptions import RequestException
@@ -93,6 +93,16 @@ def build_server(
         """What is free in the warehouse, how long it lasts, and what should be ordered now."""
         async with warehouse():
             return [Level(**row) for row in await store.levels()]
+
+    @mcp.resource("stock://levels/{item}", mime_type="application/json")
+    async def stock_level(item: str) -> str:
+        """One item in the warehouse: what's free, and how long it lasts."""
+        async with warehouse():
+            rows = await store.levels()
+        for row in rows:
+            if row["item"] == item:
+                return Level(**row).model_dump_json()
+        raise ResourceNotFoundError(f"no item called {item!r}; stock_levels shows them all")
 
     async def ask_a_person(item: Item, pieces: Pieces, clinic: Clinic, order_key: OrderKey) -> Elicit[Yes] | Yes:
         """The question for the person. Nobody is asked twice about the same order, and nobody about an impossible one."""

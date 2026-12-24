@@ -13,7 +13,7 @@ from typing import Annotated, Literal
 from mcp.server import MCPServer
 from mcp.server.auth.provider import TokenVerifier
 from mcp.server.mcpserver import AcceptedElicitation, Elicit, ElicitationResult, RequestStateSecurity, Resolve
-from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.mcpserver.exceptions import ResourceNotFoundError, ToolError
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
 
@@ -82,6 +82,14 @@ def build_server(
         """How warm it is in the hall, what the cooling aims for, the pressure, and whether there's an alarm."""
         async with controller():
             return await store.read()
+
+    @mcp.resource("plc://halls/{hall}", mime_type="application/json")
+    async def hall_now(hall: str) -> str:
+        """A hall as its controller sees it at this moment."""
+        if hall != "hall-2":
+            raise ResourceNotFoundError(f"no hall called {hall!r}; there's only hall-2 so far")
+        async with controller():
+            return (await store.read()).model_dump_json()
 
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, open_world_hint=False))
     async def set_cooling(
