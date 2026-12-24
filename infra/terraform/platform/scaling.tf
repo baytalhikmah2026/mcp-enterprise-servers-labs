@@ -1,5 +1,6 @@
 # The meter: collects the numbers that our programs count, every 15 seconds.
 resource "helm_release" "prometheus" {
+  count            = local.headquarters ? 1 : 0
   name             = "prometheus"
   chart            = "prometheus"
   repository       = "https://prometheus-community.github.io/helm-charts"
@@ -34,6 +35,7 @@ resource "helm_release" "prometheus" {
 
 # The hand on the dial: asks the meter, and tells Kubernetes how many copies we need.
 resource "helm_release" "keda" {
+  count            = local.headquarters ? 1 : 0
   name             = "keda"
   chart            = "keda"
   repository       = "https://kedacore.github.io/charts"

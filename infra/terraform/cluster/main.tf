@@ -12,23 +12,24 @@ resource "kind_cluster" "this" {
     node {
       role = "control-plane"
 
-      # The two front doors, at the same addresses as always: the data room and the gateway.
-      extra_port_mappings {
-        container_port = 30101
-        host_port      = 8101
-        listen_address = "127.0.0.1"
-      }
-      extra_port_mappings {
-        container_port = 30107
-        host_port      = 8107
-        listen_address = "127.0.0.1"
+      # The front doors of this site.
+      dynamic "extra_port_mappings" {
+        for_each = var.doors
+        content {
+          container_port = extra_port_mappings.key
+          host_port      = extra_port_mappings.value
+          listen_address = "127.0.0.1"
+        }
       }
 
-      # The deal's documents, only for reading.
-      extra_mounts {
-        host_path      = "${var.project}/dataroom"
-        container_path = "/larkspur/dataroom"
-        read_only      = true
+      # The deal's documents that this site may have, only for reading.
+      dynamic "extra_mounts" {
+        for_each = var.folders
+        content {
+          host_path      = "${var.project}/${extra_mounts.value}"
+          container_path = "/larkspur/${extra_mounts.value}"
+          read_only      = true
+        }
       }
       # Where the cluster finds our own shelf of images.
       extra_mounts {

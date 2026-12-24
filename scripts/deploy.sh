@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
 # Brings the cluster to what our files say. With an image, that image goes into the resting house first.
 #   scripts/deploy.sh [image@digest]
+# For the second site:  REGION=us scripts/deploy.sh [image@digest]
 # Run from the project folder.
 set -euo pipefail
-export KUBECONFIG="$HOME/.kube/larkspur-eu"
-PLACE=infra/k8s/overlays/eu
+REGION=${REGION:-eu}
+export KUBECONFIG="$HOME/.kube/larkspur-$REGION"
+PLACE=infra/k8s/overlays/$REGION
 
-if [ $# -gt 0 ]; then
+if [ $# -gt 0 ] && [ "$REGION" != eu ]; then # one house only: it changes in place
+  scripts/image.sh check "$1"
+  sed -i.old "s/digest: .*/digest: ${1#*@}/" $PLACE/kustomization.yaml && rm $PLACE/kustomization.yaml.old
+elif [ $# -gt 0 ]; then
   scripts/image.sh check "$1" # no seal, no entry
   resting=$(sed -n 's/.*name: dataroom-\([a-z]*\), port: 8101, weight: 0}.*/\1/p' infra/k8s/base/mesh.yaml)
   [ -n "$resting" ] || { echo "Both houses have visitors. Finish the move first: scripts/switch.sh"; exit 1; }

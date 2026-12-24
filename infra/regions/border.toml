@@ -1,0 +1,25 @@
+# What may cross the border from the EU to our second site in the US, and how it gets there.
+# Whatever isn't in this list stays at home. tests/test_border.py compares the list with what we really build.
+
+[[crosses]]
+what = "dataroom/shared"
+how = "folder"
+why = "the brief is for everybody in the deal"
+
+[[crosses]]
+what = "dataroom/halvenwick/finance"
+how = "folder"
+why = "Halvenwick's own people in the US work with it"
+
+[[crosses]]
+what = "dataroom/halvenwick/plants"
+how = "folder"
+why = "the same"
+
+# For the discussion, not for the test: what stays, and why
+[stays]
+"dataroom/halvenwick/letters" = "letters from patients; the label says: only in the EU"
+"dataroom/halvenwick/contracts" = "nobody in the US has asked for them"
+"dataroom/quillon" = "the US site works for Halvenwick; Quillon's papers have no business there"
+"var/audit" = "each site keeps and seals its own logbook"
+"keys and passwords" = "each site has its own, so one lost key opens one site"

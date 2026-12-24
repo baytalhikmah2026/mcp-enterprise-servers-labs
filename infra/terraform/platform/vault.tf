@@ -6,6 +6,7 @@ variable "vault_root" {
 
 # The vault, in dev mode: it keeps everything in memory, and forgets it when it stops. Good for learning, never for real secrets.
 resource "helm_release" "vault" {
+  count            = local.headquarters ? 1 : 0
   name             = "vault"
   chart            = "vault"
   repository       = "https://helm.releases.hashicorp.com"

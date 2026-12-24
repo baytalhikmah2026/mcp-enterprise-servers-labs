@@ -10,6 +10,10 @@ networks:
   c5-internal:
     name: c5-internal
     internal: true
+  # Where our two sites meet (Lab 91). Only what may cross the border stands here.
+  c5-border:
+    name: c5-border
+    internal: true
 
 volumes:
   # The downloaded models (several GB): kept when containers are removed.
@@ -46,7 +50,7 @@ volumes:
 
 # What our own Python services have in common: one image, built from the Dockerfile, and very few rights.
 x-larkspur: &larkspur
-  image: larkspur:0.6.1
+  image: larkspur:0.7.0
   build: ../..
   user: "1000:1000" # the first user on most Linux systems: you. The folders in var/ belong to you.
   read_only: true
@@ -122,7 +126,7 @@ services:
     container_name: c5-keycloak
     profiles: [auth]
     command: start-dev --import-realm # a mode for learning: a real installation uses "start" and HTTPS
-    networks: [c5-edge, c5-internal]
+    networks: [c5-edge, c5-internal, c5-border]
     ports:
       - "127.0.0.1:8180:8080"
     environment:

@@ -1,6 +1,7 @@
 # May this caller do this? Every one of our servers asks here, once per request.
 #
 # The question (input):  subject: who is calling    tool: the tool's name, or ""    places: what it would open
+#                        environment.home: the region where the server stands that is asking us
 #                        environment.attestation: the pass of the program that is calling, if it has shown one
 # The tables (data):     groups, tools, labels, from data.json; the verifier's public key, from attestation.json
 package larkspur.access
@@ -51,10 +52,13 @@ readable contains place if {
 # Where the caller is. "inside" means: the front door has already checked it.
 region_known if input.subject.region in {"eu", "us", "other", "inside"}
 
-# Most things may travel. A label with a region stays there.
+# Most things may travel. A label with a region stays there: the server must stand there, and so must the caller.
 region_fits(label) if not label.region
 
-region_fits(label) if input.subject.region in {label.region, "inside"}
+region_fits(label) if {
+	input.environment.home == label.region
+	input.subject.region in {label.region, "inside"}
+}
 
 # Most things need no seal. A sealed one opens only for a program that has shown what it is.
 seal_fits(label) if not label.sealed
@@ -124,7 +128,15 @@ why_closed(place) := "this address isn't on our map" if not data.labels[place]
 why_closed(place) := reason if {
 	label := data.labels[place]
 	not region_fits(label)
+	input.environment.home == label.region
 	reason := sprintf("this has to stay in the region %s, and you are calling from %s", [label.region, input.subject.region])
+}
+
+why_closed(place) := reason if {
+	label := data.labels[place]
+	label.region
+	not input.environment.home == label.region
+	reason := sprintf("this has to stay in the region %s, and this server doesn't stand there", [label.region])
 }
 
 why_closed(place) := "this is sealed: it only opens for a program with a fresh pass of its own" if {

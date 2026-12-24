@@ -4,14 +4,27 @@
 #   scripts/cluster.sh books    copy the logbooks and notes out of the cluster, into var/cluster
 #   scripts/cluster.sh down     the same, and then take the cluster away; the state and the images stay
 #   scripts/cluster.sh tf ...   any Terraform command, with our keys:  scripts/cluster.sh tf cluster plan
+# For the second site, put REGION=us in front:  REGION=us scripts/cluster.sh up
 # Run from the project folder.
 set -euo pipefail
-NAME=c5-eu
-export KUBECONFIG="$HOME/.kube/larkspur-eu"
+export REGION=${REGION:-eu}
+NAME=c5-$REGION
+export KUBECONFIG="$HOME/.kube/larkspur-$REGION"
+export TF_VAR_region=$REGION
 export TF_VAR_project="${TF_VAR_project:-$PWD}"
 TF_VAR_vault_root=$(sed 's/^[^=]*=//' "$HOME/.config/larkspur/vault-root.env") && export TF_VAR_vault_root
 compose() { docker compose -f infra/compose/compose.yaml "$@"; }
-tf() { terraform -chdir="infra/terraform/$1" "${@:2}"; }
+tf() { # each site has its own values, its own notebook in the file store, and its own working folder
+  (
+    if [ "$REGION" != eu ]; then
+      export TF_DATA_DIR=.terraform/site-$REGION TF_CLI_ARGS_init="-backend-config=key=$REGION/$1.tfstate"
+    fi
+    if [ "$1" = cluster ]; then
+      for what in plan apply destroy; do export "TF_CLI_ARGS_$what=-var-file=$REGION.tfvars"; done
+    fi
+    terraform -chdir="infra/terraform/$1" "${@:2}"
+  )
+}
 join() { docker network connect "$1" "$2" 2>/dev/null || true; } # it may be there already
 
 platform() { # what our floor needs from the building: the mesh
@@ -36,10 +49,26 @@ secret() { # make it, or replace it
   kubectl -n larkspur create secret generic "$@" --dry-run=client -o yaml | kubectl apply -f -
 }
 
+second_site() { # small: the mesh, one data room, one guard. No vault, no meter, and nobody from the EU's inner network
+  compose --profile ca --profile auth --profile blobs --profile registry up -d --wait
+  tf cluster init -input=false >/dev/null
+  tf cluster apply -input=false -auto-approve
+  join c5-border $NAME-control-plane # the only place where both sites meet: the sign-in office is there
+  join kind c5-registry              # and the shelf with our images
+  kubectl wait --for=condition=Ready node --all --timeout=120s
+  platform
+  certificates
+  # A key of its own for the notes. What's written here can't be opened at home, and the other way round.
+  kubectl -n larkspur get secret notes-key >/dev/null 2>&1 ||
+    kubectl -n larkspur create secret generic notes-key --from-literal=key="$(openssl rand -base64 32)"
+  scripts/deploy.sh
+}
+
 set -a && . "$HOME/.config/larkspur/terraform.env" && set +a # the key to Terraform's memory
 
 case "${1:-}" in
 up)
+  if [ "$REGION" != eu ]; then second_site; exit; fi
   # Inside the cluster live our servers. The companies' systems stay where they are, in Compose.
   compose --profile waf --profile lake stop waf waf-gateway >/dev/null 2>&1 # they use the same two doors
   compose --profile ca --profile auth --profile limits --profile blobs --profile registry --profile data up -d --wait

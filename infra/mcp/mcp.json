@@ -12,6 +12,11 @@
       "url": "https://localhost:8101/mcp",
       "protocolEra": "modern"
     },
+    "larkspur-dataroom-us-http": {
+      "type": "streamable-http",
+      "url": "https://localhost:8117/mcp",
+      "protocolEra": "modern"
+    },
     "larkspur-finance": {
       "type": "stdio",
       "command": "uv",

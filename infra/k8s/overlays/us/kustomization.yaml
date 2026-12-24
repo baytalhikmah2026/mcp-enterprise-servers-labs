@@ -1,0 +1,59 @@
+# What's special about the site in the US: it's small, it knows where it stands, and it has nothing from the EU's inner network.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+labels:
+  - pairs: {region: us}
+    includeTemplates: true
+images: # REGION=us scripts/deploy.sh writes the digest
+  - name: larkspur-blue
+    newName: localhost:5005/larkspur
+    digest: sha256:84b4fe9e211a90e4da97ad5336435faec1a1f35b7004fbfed98685a3d386099e
+patches:
+  # One house is enough here. The finance server and the scaling stay in the EU.
+  - target: {kind: Deployment|Service, name: dataroom-green|dataroom-jobs|finance}
+    patch: |
+      $patch: delete
+      apiVersion: v1
+      kind: any
+      metadata: {name: any}
+  - target: {kind: ServiceAccount, name: finance}
+    patch: |
+      $patch: delete
+      apiVersion: v1
+      kind: ServiceAccount
+      metadata: {name: finance}
+  - target: {kind: ScaledObject}
+    patch: |
+      $patch: delete
+      apiVersion: keda.sh/v1alpha1
+      kind: ScaledObject
+      metadata: {name: any}
+  - target: {kind: AuthorizationPolicy, name: meter-to-finance}
+    patch: |
+      $patch: delete
+      apiVersion: security.istio.io/v1
+      kind: AuthorizationPolicy
+      metadata: {name: meter-to-finance}
+  - target: {kind: HTTPRoute, name: dataroom}
+    patch: |
+      - op: replace
+        path: /spec/rules
+        value: [{backendRefs: [{name: dataroom-blue, port: 8101}]}]
+  - target: {kind: Deployment, name: dataroom-blue}
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: dataroom-blue}
+      spec:
+        template:
+          spec:
+            containers:
+              - name: dataroom
+                env:
+                  - {name: LARKSPUR_HOME_REGION, value: us}
+                  - {name: LARKSPUR_PUBLIC_URL, value: "https://localhost:8117/mcp"}
+                  - {name: LARKSPUR_ALLOWED_HOSTS, value: "localhost:8117,127.0.0.1:8117"}
+                  - {name: LARKSPUR_VALKEY_URL, value: ""} # only one copy, so it can count by itself
+                  - {name: LARKSPUR_NOTES_KEY, valueFrom: {secretKeyRef: {name: notes-key, key: key}}}

@@ -12,6 +12,6 @@ terraform {
 # Helm installs ready-made packages ("charts") into the cluster that the other folder has built.
 provider "helm" {
   kubernetes = {
-    config_path = pathexpand("~/.kube/larkspur-eu")
+    config_path = pathexpand("~/.kube/larkspur-${var.region}")
   }
 }

@@ -12,6 +12,8 @@ from larkspur.security.policy import Policy
 from larkspur.servers.dataroom import build_server
 
 CASES = json.loads(Path("policies/cases_test.json").read_text(encoding="utf-8"))["cases"]
+for one in CASES:  # if a story doesn't say where the server stands, it stands in the EU
+    one["input"].setdefault("environment", {"home": "eu"})
 real_ask = Policy.ask  # before conftest.py puts the paper judge in its place
 
 

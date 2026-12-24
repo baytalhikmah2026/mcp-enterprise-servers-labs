@@ -20,8 +20,10 @@ def judge(question: dict, folder: Path = Path("policies")) -> dict:
 
     located = who["region"] in ("eu", "us", "other", "inside")
 
+    home = question.get("environment", {}).get("home", "")
+
     def region_fits(label: dict) -> bool:
-        return "region" not in label or who["region"] in (label["region"], "inside")
+        return "region" not in label or (home == label["region"] and who["region"] in (label["region"], "inside"))
 
     def attested() -> bool:
         proof, key = question.get("environment", {}).get("attestation", ""), json.loads((folder / "attestation.json").read_text())
@@ -55,7 +57,8 @@ def judge(question: dict, folder: Path = Path("policies")) -> dict:
         if place not in table["labels"]:
             reasons.append("this address isn't on our map")
         elif not region_fits(label := table["labels"][place]):
-            reasons.append(f"this has to stay in the region {label['region']}, and you are calling from {who['region']}")
+            where = f"you are calling from {who['region']}" if home == label["region"] else "this server doesn't stand there"
+            reasons.append(f"this has to stay in the region {label['region']}, and {where}")
         elif not seal_fits(label):
             reasons.append("this is sealed: it only opens for a program with a fresh pass of its own")
         elif place not in readable and who["side"] != "advisor":

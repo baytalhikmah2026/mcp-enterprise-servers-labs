@@ -88,6 +88,12 @@
           "config": { "included.custom.audience": "https://localhost:8101/mcp", "access.token.claim": "true" }
         },
         {
+          "name": "for localhost:8117",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "https://localhost:8117/mcp", "access.token.claim": "true" }
+        },
+        {
           "name": "for the data room's own sign-in",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",

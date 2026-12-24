@@ -205,6 +205,8 @@ class Settings(BaseSettings):
     line_ms: int = 45
     # Lab 89: really ask arXiv? Otherwise, we read the saved example
     research_live: bool = False
+    # Lab 91: the region where this server stands. Papers with a region in their label open only there
+    home_region: str = "eu"
 
 
 if __name__ == "__main__":

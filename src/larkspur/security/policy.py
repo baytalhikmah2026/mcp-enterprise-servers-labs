@@ -35,7 +35,7 @@ DECISION: ContextVar[Decision] = ContextVar("decision")  # for the request that 
 
 class Policy:
     def __init__(self, settings: Settings) -> None:
-        self.folder = settings.policies_dir
+        self.folder, self.home = settings.policies_dir, settings.home_region
         self.http = httpx2.AsyncClient(base_url=settings.opa_url, timeout=settings.opa_seconds)
 
     async def ask(self, question: dict[str, Any]) -> dict[str, Any]:
@@ -46,9 +46,8 @@ class Policy:
 
     async def decide(self, who: CallerContext, tool: str, places: list[str | None], proof: str = "") -> Decision:
         """`proof` is the pass of the program that is calling, if it has shown one. The judge checks it, not we."""
-        question = {"subject": who.model_dump(mode="json"), "tool": tool, "places": places}
-        if proof:
-            question["environment"] = {"attestation": proof}
+        environment = {"home": self.home} | ({"attestation": proof} if proof else {})
+        question = {"subject": who.model_dump(mode="json"), "tool": tool, "places": places, "environment": environment}
         try:
             words = await self.ask(question)
             return Decision.model_validate(words["result"] | {"decision_id": words.get("decision_id", "")})
