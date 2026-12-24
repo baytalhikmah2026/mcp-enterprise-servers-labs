@@ -44,8 +44,11 @@ class Policy:
         answer.raise_for_status()
         return answer.json()
 
-    async def decide(self, who: CallerContext, tool: str, places: list[str | None]) -> Decision:
+    async def decide(self, who: CallerContext, tool: str, places: list[str | None], proof: str = "") -> Decision:
+        """`proof` is the pass of the program that is calling, if it has shown one. The judge checks it, not we."""
         question = {"subject": who.model_dump(mode="json"), "tool": tool, "places": places}
+        if proof:
+            question["environment"] = {"attestation": proof}
         try:
             words = await self.ask(question)
             return Decision.model_validate(words["result"] | {"decision_id": words.get("decision_id", "")})

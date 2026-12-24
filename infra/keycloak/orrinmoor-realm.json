@@ -14,7 +14,8 @@
     { "client": "larkspur-agent", "roles": ["clean-team"] },
     { "client": "larkspur-desk", "roles": ["advisor-lead", "clean-team", "quillon-staff", "halvenwick-staff"] },
     { "client": "larkspur-gateway", "roles": ["advisor-lead", "clean-team", "quillon-staff", "halvenwick-staff"] },
-    { "client": "larkspur-numbers-desk", "roles": ["advisor-lead", "clean-team"] }
+    { "client": "larkspur-numbers-desk", "roles": ["advisor-lead", "clean-team"] },
+    { "client": "larkspur-sealed-desk", "roles": ["advisor-lead", "clean-team"] }
   ],
   "clientScopes": [
     {
@@ -312,6 +313,30 @@
           "config": { "included.client.audience": "larkspur-numbers-desk", "access.token.claim": "true" }
         }
       ]
+    },
+    {
+      "name": "sealed-desk:read",
+      "description": "Ask the sealed desk",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Ask the sealed desk"
+      },
+      "protocolMappers": [
+        {
+          "name": "for localhost:8111",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "https://localhost:8111/mcp", "access.token.claim": "true" }
+        },
+        {
+          "name": "for the desk's own sign-in",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.client.audience": "larkspur-sealed-desk", "access.token.claim": "true" }
+        }
+      ]
     }
   ],
   "clients": [
@@ -326,7 +351,7 @@
       "directAccessGrantsEnabled": false,
       "defaultClientScopes": ["basic"],
       "optionalClientScopes": ["dataroom:read", "dataroom:write", "intranet:read", "finance:read", "ip-library:read", "blobs:read", "plant-stream:read", "gateway:read",
-        "memory:read", "memory:write", "numbers-desk:read"]
+        "memory:read", "memory:write", "numbers-desk:read", "sealed-desk:read"]
     },
     {
       "clientId": "larkspur-desk",
@@ -340,7 +365,7 @@
       "attributes": { "pkce.code.challenge.method": "S256" },
       "defaultClientScopes": ["basic"],
       "optionalClientScopes": ["dataroom:read", "dataroom:write", "finance:read", "ip-library:read", "blobs:read", "plant-stream:read", "gateway:read",
-        "memory:read", "memory:write", "numbers-desk:read"]
+        "memory:read", "memory:write", "numbers-desk:read", "sealed-desk:read"]
     },
     {
       "clientId": "larkspur-dataroom",
@@ -377,6 +402,18 @@
       "attributes": { "standard.token.exchange.enabled": "true" },
       "defaultClientScopes": ["basic"],
       "optionalClientScopes": ["finance:read"]
+    },
+    {
+      "clientId": "larkspur-sealed-desk",
+      "name": "The sealed desk",
+      "secret": "${LARKSPUR_SEALED_DESK_SECRET}",
+      "fullScopeAllowed": false,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "attributes": { "standard.token.exchange.enabled": "true" },
+      "defaultClientScopes": ["basic"],
+      "optionalClientScopes": ["blobs:read"]
     },
     {
       "clientId": "rival-agent",

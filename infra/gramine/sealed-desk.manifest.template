@@ -1,0 +1,57 @@
+# What may happen in the sealed room. Everything that isn't written here doesn't exist in there.
+loader.entrypoint.uri = "file:{{ gramine.libos }}"
+loader.log_level = "error"
+libos.entrypoint = "/app/.venv/bin/python"
+loader.argv = ["/app/.venv/bin/python", "/app/own/bin/larkspur-http", "sealed-desk"]
+
+# Its settings. They are part of the fingerprint: another judge's address is another room.
+loader.env.HOME = "/tmp"
+loader.env.LD_LIBRARY_PATH = "/lib:/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu"
+loader.env.PYTHONPATH = "/app/own"
+loader.env.PYTHONUNBUFFERED = "1"
+loader.env.PYTHONDONTWRITEBYTECODE = "1"
+loader.env.LARKSPUR_HTTP_HOST = "0.0.0.0"
+loader.env.LARKSPUR_KEYCLOAK_ADDRESS = "http://keycloak:8080/realms/orrinmoor"
+loader.env.LARKSPUR_OPA_URL = "http://opa:8181"
+loader.env.LARKSPUR_LAKE_URL = "https://{name}:{port}/mcp"
+loader.env.LARKSPUR_VALKEY_URL = ""
+loader.env.LARKSPUR_PASS_FILE = "/app/var/attestation/larkspur-sealed-desk.jwt"
+# The one thing that comes from outside, because a secret doesn't belong in a file that everybody may read
+loader.env.LARKSPUR_SEALED_DESK_SECRET = { passthrough = true }
+
+fs.start_dir = "/app"
+fs.mounts = [
+  { path = "/lib", uri = "file:{{ gramine.runtimedir() }}" },
+  { path = "/lib/x86_64-linux-gnu", uri = "file:/lib/x86_64-linux-gnu" },
+  { path = "/usr/lib/x86_64-linux-gnu", uri = "file:/usr/lib/x86_64-linux-gnu" },
+  { path = "/python", uri = "file:/python" },
+  { path = "/app", uri = "file:/app" },
+  { path = "/tmp", type = "tmpfs" },
+]
+
+# These files are read only if they are still the same as today.
+sgx.trusted_files = [
+  "file:{{ gramine.libos }}",
+  "file:{{ gramine.runtimedir() }}/",
+  "file:/lib/x86_64-linux-gnu/",
+  "file:/usr/lib/x86_64-linux-gnu/",
+  "file:/python/",
+  "file:/app/.venv/",
+  "file:/app/own/",
+]
+
+# These may change, so nobody vouches for them. The shorter this list, the better.
+sgx.allowed_files = [
+  "file:/app/infra/certs/out/",
+  "file:/app/infra/regions/",
+  "file:/app/policies/",
+  "file:/app/var/audit/",
+  "file:/app/var/attestation/",
+]
+
+sgx.enclave_size = "1G"
+sgx.max_threads = 64
+sys.stack.size = "2M"
+sys.enable_extra_runtime_domain_names_conf = true # find the other servers by their names
+sys.enable_sigterm_injection = true               # so that "stop" reaches the program
+sys.experimental__enable_flock = true             # our logbook locks its file; Gramine calls this experimental

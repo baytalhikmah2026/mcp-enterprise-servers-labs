@@ -32,6 +32,7 @@
     {"note": "nobody knows where this caller is", "allow": false, "input": {"subject": {"side": "advisor", "roles": ["advisor-lead"], "purpose": "recall-check", "cleared_for": ["valuation", "antitrust-review", "recall-check"], "region": "unknown"}, "tool": "read_document", "places": ["dataroom://shared/"]}},
     {"note": "the lead asks for the report", "allow": true, "input": {"subject": {"side": "advisor", "roles": ["advisor-lead"], "purpose": "", "cleared_for": [], "region": "eu"}, "tool": "compliance_report", "places": []}},
     {"note": "the clean team doesn't write the report", "allow": false, "input": {"subject": {"side": "advisor", "roles": ["clean-team"], "purpose": "", "cleared_for": [], "region": "eu"}, "tool": "compliance_report", "places": []}},
-    {"note": "the clean team reads the state of the logbooks", "allow": true, "input": {"subject": {"side": "advisor", "roles": ["clean-team"], "purpose": "", "cleared_for": [], "region": "eu"}, "tool": "", "places": ["compliance://"]}}
+    {"note": "the clean team reads the state of the logbooks", "allow": true, "input": {"subject": {"side": "advisor", "roles": ["clean-team"], "purpose": "", "cleared_for": [], "region": "eu"}, "tool": "", "places": ["compliance://"]}},
+    {"note": "the sealed folder stays closed for people", "allow": false, "input": {"subject": {"client_id": "larkspur-agent", "side": "advisor", "roles": ["advisor-lead"], "purpose": "antitrust-review", "cleared_for": ["antitrust-review"], "region": "inside"}, "tool": "", "places": ["s3://deal-files/sealed/"]}}
   ]
 }

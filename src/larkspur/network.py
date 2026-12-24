@@ -5,7 +5,7 @@ from larkspur.settings import Settings
 
 PORTS = {
     "dataroom": 8101, "finance": 8102, "ip-library": 8103, "blobs": 8104, "plant-stream": 8106, "gateway": 8107,
-    "memory": 8108, "numbers-desk": 8109,
+    "memory": 8108, "numbers-desk": 8109, "sealed-desk": 8111,
 }
 
 
@@ -20,8 +20,11 @@ def for_server(settings: Settings, name: str) -> Settings:
         "allowed_hosts": f"localhost:{port},127.0.0.1:{port},{name}:{port}",  # the last one: inside the containers
         "server_cert": name,
     }
-    # These two call other servers, too: with their own certificate, and under their own name
-    secrets = {"gateway": settings.gateway_secret, "numbers-desk": settings.numbers_desk_secret}
+    # These three call other servers, too: with their own certificate, and under their own name
+    secrets = {
+        "gateway": settings.gateway_secret, "numbers-desk": settings.numbers_desk_secret,
+        "sealed-desk": settings.sealed_desk_secret,
+    }
     if name in secrets:
         changes |= {"client_cert": name, "server_client_id": f"larkspur-{name}", "server_secret": secrets[name]}
     return settings.model_copy(update=changes)

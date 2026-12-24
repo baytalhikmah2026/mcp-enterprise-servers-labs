@@ -11,6 +11,7 @@ ISSUER = "larkspur-verifier"
 AUDIENCE = "larkspur-sealed-documents"
 MINUTES = 5
 MEASUREMENT, ROOT = "com.orrinmoor/measurement", "com.orrinmoor/root"  # our own words, so they carry our own name
+PROOF = "com.orrinmoor/attestation"  # where a program shows its pass, in the _meta of a request
 KNOWN = Path("infra/attestation/known_programs.toml")
 PUBLIC_KEY = Path("infra/attestation/verifier.pub")
 

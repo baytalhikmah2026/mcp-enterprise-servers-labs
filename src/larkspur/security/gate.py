@@ -12,6 +12,7 @@ from mcp.types import (
 )
 
 from larkspur.middleware import RUN_ID, how_it_ended
+from larkspur.security.attestation import PROOF
 from larkspur.security.audit import Logbook
 from larkspur.security.auth import caller, caller_id
 from larkspur.security.context import CURRENT, CallerContext, SharedPace, look
@@ -89,7 +90,9 @@ class Gate(MethodMiddleware):
         tool = self.tool(ctx)
         if tool and tool not in self.labels.tools:  # made up, or we have a tool that nobody put in the table
             return None, f"Unknown tool: {tool}"
-        decision = await self.policy.decide(who, tool, [self.labels.place_of(one) for one in self.opens(ctx)])
+        proof = ((ctx.params or {}).get("_meta") or {}).get(PROOF, "")
+        places = [self.labels.place_of(one) for one in self.opens(ctx)]
+        decision = await self.policy.decide(who, tool, places, proof if isinstance(proof, str) else "")
         if decision.allow:
             return decision, None
         reasons = "; ".join(decision.reasons) or "the answer is no"

@@ -175,6 +175,9 @@ class Settings(BaseSettings):
     # Lab 70: the analyst's team, and where its reports lie
     analyst_servers: str = "larkspur-finance,larkspur-graph,larkspur-blobs,larkspur-memory"
     reports_dir: Path = Path("var/reports")
+    # Lab 73: the sealed desk, and the file with its pass (None = we have no pass to show)
+    sealed_desk_secret: SecretStr = SecretStr("")
+    pass_file: Path | None = None
 
 
 if __name__ == "__main__":

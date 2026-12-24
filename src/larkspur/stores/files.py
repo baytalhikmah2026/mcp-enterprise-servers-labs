@@ -12,6 +12,11 @@ from larkspur.settings import Settings
 from larkspur.stores.vectors import visible
 
 
+def folders(side: str) -> list[str]:
+    """The folders this side may ask about. The sealed one belongs to nobody; what opens it is the judge's business."""
+    return visible(side) + (["sealed"] if side == "advisor" else [])
+
+
 class FileCard(BaseModel):
     """What there is to know about a file without opening it."""
 
@@ -41,14 +46,14 @@ class FileStore:
     async def list(self, side: str) -> list[FileCard]:
         """Every file this side may see. The first folder of a key says whose file it is."""
         cards = []
-        for folder in visible(side):
+        for folder in folders(side):
             page = await self.call("list_objects_v2", Prefix=f"{folder}/", MaxKeys=200)
             cards += [self.card(entry["Key"], entry["Size"]) for entry in page.get("Contents", [])]
         return cards
 
     async def look(self, side: str, key: str) -> FileCard:
         """The card of one file, without fetching the file."""
-        if key.split("/")[0] not in visible(side):
+        if key.split("/")[0] not in folders(side):
             raise NoSuchFile(key)
         try:
             head = await self.call("head_object", Key=key)

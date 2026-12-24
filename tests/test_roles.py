@@ -15,6 +15,7 @@ from larkspur.servers.http import create_app
 
 SERVERS = [
     "dataroom", "finance", "ip_library", "blobs", "graph", "plant_stream", "overview", "gateway", "memory", "numbers_desk",
+    "sealed_desk",
 ]
 
 

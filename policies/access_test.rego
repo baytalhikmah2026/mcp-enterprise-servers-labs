@@ -36,3 +36,30 @@ test_paused_means_no if {
 		not access.allow with input as case.input with data.paused as "a test"
 	}
 }
+
+# The sealed folder. The seal itself is checked by OPA's own function; here it's played, so the tests need no clock.
+sealed_question := {
+	"subject": {
+		"client_id": "larkspur-sealed-desk", "side": "advisor", "roles": ["clean-team"],
+		"purpose": "antitrust-review", "cleared_for": ["antitrust-review"], "region": "inside",
+	},
+	"tool": "",
+	"places": ["s3://deal-files/sealed/"],
+	"environment": {"attestation": "a pass"},
+}
+
+says_yes(_, _) := [true, {}, {"sub": "larkspur-sealed-desk"}]
+
+says_no(_, _) := [false, {}, {}]
+
+test_sealed_opens_with_a_pass if {
+	access.allow with input as sealed_question with data.paused as "" with io.jwt.decode_verify as says_yes
+}
+
+test_sealed_stays_closed if {
+	without := json.remove(sealed_question, ["/environment"])
+	borrowed := json.patch(sealed_question, [{"op": "replace", "path": "/subject/client_id", "value": "larkspur-agent"}])
+	not access.allow with input as sealed_question with data.paused as "" with io.jwt.decode_verify as says_no
+	not access.allow with input as without with data.paused as "" with io.jwt.decode_verify as says_yes
+	not access.allow with input as borrowed with data.paused as "" with io.jwt.decode_verify as says_yes
+}

@@ -583,3 +583,31 @@ services:
       - ../../var/attestation:/evidence
       - ../../var/questions:/questions
       - ${HOME}/.config/larkspur/verifier.key:/run/verifier.key:ro
+
+  # The sealed desk (profile "sealed"): the same program as in our image, inside Gramine.
+  # Here Gramine runs without the special processor. It shows the way everything works; it doesn't protect the memory.
+  sealed-desk:
+    <<: *larkspur
+    image: c5-enclave:1
+    build: ../gramine # it starts from our own image, so build that one first
+    container_name: c5-enclave
+    platform: linux/amd64 # Gramine exists for this kind of processor only
+    profiles: [sealed]
+    environment: {} # its settings stand in the manifest, where they are part of the fingerprint
+    networks: [c5-edge, c5-internal]
+    ports:
+      - "127.0.0.1:8111:8111"
+    security_opt:
+      - "no-new-privileges:true"
+      - seccomp:../gramine/seccomp.json # Gramine's own list of system calls
+    volumes: # what changes without us; none of it can be read inside unless the manifest names it
+      - ../../policies:/app/policies:ro
+      - ../../infra/regions:/app/infra/regions:ro
+      - ../../infra/certs/out:/app/infra/certs/out:ro
+      - ../../var/audit:/app/var/audit
+      - ../../var/attestation:/app/var/attestation:ro
+    depends_on: {}
+    healthcheck:
+      test: [CMD, bash, -c, "echo > /dev/tcp/localhost/8111"]
+      interval: 5s
+      start_period: 120s

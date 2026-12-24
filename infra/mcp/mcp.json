@@ -83,6 +83,11 @@
       "url": "https://localhost:8109/mcp",
       "protocolEra": "modern"
     },
+    "larkspur-sealed-desk-http": {
+      "type": "streamable-http",
+      "url": "https://localhost:8111/mcp",
+      "protocolEra": "modern"
+    },
     "larkspur-overview": {
       "type": "stdio",
       "command": "uv",

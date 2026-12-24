@@ -39,7 +39,8 @@
     "forget_memory": "advisors",
     "share_document": "advisors",
     "ask_numbers_desk": "advisors",
-    "start_report": "advisors"
+    "start_report": "advisors",
+    "shared_customers": "advisors"
   },
   "touches": {
     "read_document": "dataroom://{document}",
@@ -69,6 +70,9 @@
     "s3://deal-files/halvenwick/": { "side": "halvenwick", "sensitivity": "internal" },
     "s3://deal-files/halvenwick/contracts/": {
       "side": "halvenwick", "sensitivity": "clean-team", "purposes": ["valuation", "recall-check"]
+    },
+    "s3://deal-files/sealed/": {
+      "side": "clean room", "sensitivity": "clean-team", "purposes": ["antitrust-review"], "sealed": true
     },
     "library://shared/": { "side": "shared", "sensitivity": "open" },
     "library://quillon/": {

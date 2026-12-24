@@ -1,0 +1,21 @@
+number,customer,item,price,units
+C-1000,St. Adalind Hospital,QB-12 vial,225.13,256
+C-1000,St. Adalind Hospital,QB-30 syringe,104.88,57
+C-1037,Norrby Kliniken,QB-30 syringe,112.54,31
+C-1037,Norrby Kliniken,QB-12 vial,200.41,33
+C-1074,Hospital Vall d'Or,QB-30 syringe,114.91,241
+C-1074,Hospital Vall d'Or,QB-12 vial,194.43,48
+C-1111,Clinique des Tilleuls,QB-12 vial,217.14,198
+C-1111,Clinique des Tilleuls,QB-30 syringe,134.22,86
+C-1148,Kestrel Bay Medical,QB-12 vial,197.38,158
+C-1185,Ospedale San Berto,QB-12 vial,220.37,334
+C-1185,Ospedale San Berto,QB-30 syringe,111.49,62
+C-1222,Lindqvist Heart Centre,QB-12 vial,190.55,92
+C-1259,Marlow Dialysis Group,QB-30 syringe,130.76,306
+C-1259,Marlow Dialysis Group,QB-12 vial,199.35,175
+C-1296,Praxisverbund Eiche,QB-12 vial,212.81,239
+C-1333,Hospital da Ribeira,QB-12 vial,208.94,105
+C-1333,Hospital da Ribeira,QB-30 syringe,107.16,270
+C-1370,Tampereen Sydän,QB-12 vial,199.25,83
+C-1407,Ashgrove Infirmary,QB-30 syringe,102.95,228
+C-1407,Ashgrove Infirmary,QB-12 vial,186.48,37

@@ -5,6 +5,8 @@ policies/cases_test.json keeps the two judges together: both have to answer ever
 import json
 from pathlib import Path
 
+from larkspur.security.attestation import NotProven, check
+
 
 def judge(question: dict, folder: Path = Path("policies")) -> dict:
     """The same answer that policies/access.rego gives."""
@@ -21,6 +23,16 @@ def judge(question: dict, folder: Path = Path("policies")) -> dict:
     def region_fits(label: dict) -> bool:
         return "region" not in label or who["region"] in (label["region"], "inside")
 
+    def attested() -> bool:
+        proof, key = question.get("environment", {}).get("attestation", ""), json.loads((folder / "attestation.json").read_text())
+        try:
+            return bool(check(proof, key["attestation"]["key"], who.get("client_id", "")))
+        except (NotProven, ValueError):
+            return False
+
+    def seal_fits(label: dict) -> bool:
+        return not label.get("sealed") or attested()
+
     def may_open(label: dict) -> bool:
         if label["sensitivity"] == "open" or label["side"] == who["side"]:
             return True
@@ -30,7 +42,7 @@ def judge(question: dict, folder: Path = Path("policies")) -> dict:
     recall = who["purpose"] == "recall-check"
     people = "show" if who["side"] in ("quillon", "halvenwick") or (recall and "advisor-lead" in roles) else (
         "mask" if recall and "clean-team" in roles else "hide")
-    readable = {place for place, label in table["labels"].items() if roles and cleared and region_fits(label) and may_open(label)}
+    readable = {place for place, label in table["labels"].items() if roles and cleared and region_fits(label) and seal_fits(label) and may_open(label)}
     if not located:
         reasons.append("we can't tell where you are calling from")
     if not roles:
@@ -44,6 +56,8 @@ def judge(question: dict, folder: Path = Path("policies")) -> dict:
             reasons.append("this address isn't on our map")
         elif not region_fits(label := table["labels"][place]):
             reasons.append(f"this has to stay in the region {label['region']}, and you are calling from {who['region']}")
+        elif not seal_fits(label):
+            reasons.append("this is sealed: it only opens for a program with a fresh pass of its own")
         elif place not in readable and who["side"] != "advisor":
             reasons.append("this belongs to the other side of the deal")
         elif place not in readable:
