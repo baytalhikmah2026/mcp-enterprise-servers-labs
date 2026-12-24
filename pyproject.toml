@@ -76,6 +76,9 @@ dev = [
     "pytest-cov==7.1.0",
     "pyyaml==6.0.5",
 ]
+load = [
+    "locust==2.48.0",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

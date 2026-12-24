@@ -1,0 +1,12 @@
+# Only for the stress test, and only on your own computer: the limits for a single caller are far away.
+# It goes on top of infra/compose/compose.yaml. scripts/stress.sh uses it, and puts everything back afterwards.
+x-wide: &wide
+  environment:
+    LARKSPUR_CALLS_PER_MINUTE: "1000000"
+    LARKSPUR_RATE_PER_SECOND: "100000"
+    LARKSPUR_RATE_BURST: "100000"
+
+services:
+  dataroom: *wide
+  dataroom-2: *wide
+  dataroom-3: *wide
