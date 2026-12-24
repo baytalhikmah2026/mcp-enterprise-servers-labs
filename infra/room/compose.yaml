@@ -1,0 +1,59 @@
+# The sealed room. This file travels in the suitcase and is started from there: scripts/suitcase.sh open
+# Three rules: no way out, no open port, and nothing is ever fetched or built inside.
+name: c5-room
+
+networks:
+  room: { name: c5-room, internal: true }
+
+services:
+  opa: # the judge, with the rules from the suitcase
+    image: openpolicyagent/opa:1.23.3-static
+    pull_policy: never
+    container_name: c5-room-opa
+    command: [run, --server, "--addr=0.0.0.0:8181", --skip-version-check, "--ignore=*_test.*", /policies]
+    networks: [room]
+    volumes: [./policies:/policies:ro]
+    healthcheck:
+      test: [CMD, /opa, eval, --fail, 'http.send({"method": "get", "url": "http://localhost:8181/health"}).status_code == 200']
+      interval: 5s
+    mem_limit: 128m
+
+  desk: # one computer in the room: our programs, our documents, and nothing to do until somebody sits down
+    image: larkspur:0.6.1
+    pull_policy: never
+    container_name: c5-room-desk
+    entrypoint: [python, -c, "import signal; signal.pause()"]
+    command: []
+    init: true
+    user: "1000:1000"
+    read_only: true
+    tmpfs: [/tmp, "/app/var:uid=1000"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [room]
+    volumes:
+      - ./dataroom:/app/dataroom:ro
+      - ./policies:/app/policies:ro
+      - ./regions:/app/infra/regions:ro
+      - ./compliance:/app/compliance:ro
+      - ./scripts:/app/scripts:ro
+      - ./mcp.json:/app/infra/mcp/mcp.json:ro
+    environment:
+      LARKSPUR_OPA_URL: http://opa:8181
+      LARKSPUR_OLLAMA_HOST: http://ollama:11434
+      LARKSPUR_SIDE: advisor # nobody can sign in here: whoever comes through the door is an advisor
+      LARKSPUR_ROLES: advisor-lead
+      LARKSPUR_PURPOSES: antitrust-review
+      LARKSPUR_PURPOSE: antitrust-review
+      LARKSPUR_NOTES_KEY: ${ROOM_KEY:-} # made by suitcase.sh at every start; it never travels
+    depends_on:
+      opa: { condition: service_healthy }
+
+  ollama: # only if you've packed the AI, too (profile "ai")
+    image: ollama/ollama:0.40.25
+    pull_policy: never
+    container_name: c5-room-ollama
+    profiles: [ai]
+    networks: [room]
+    environment: { OLLAMA_NO_CLOUD: "1", OLLAMA_CONTEXT_LENGTH: "8192" }
+    volumes: [./ollama:/root/.ollama]

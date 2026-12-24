@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "larkspur-dataroom": {
+      "type": "stdio",
+      "command": "larkspur-dataroom",
+      "env": { "PYTHONPATH": "/app/own" }
+    }
+  }
+}
