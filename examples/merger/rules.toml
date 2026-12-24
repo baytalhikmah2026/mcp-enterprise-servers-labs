@@ -1,0 +1,21 @@
+# How we decide. People have written these rules before anybody saw the result. Code applies them, and no model reads them.
+# Change a number, and scripts/decide.py shows whether the answer changes with it.
+
+[dates] # from deal-files/shared/merger-timetable.txt, in the store since Lab 35
+boards_vote = "12 January 2027"
+earliest_merger = "30 June 2027"
+
+[red_lines] # one of these is broken: no merger, whatever else is good
+max_open_questions = 3 # questions without an answer. With more than that, we'd be guessing
+max_recall_pumps = 5000 # above this, the recall is bigger than the deal
+
+[health] # both companies have to stand on their own feet
+min_margin = 5.0 # percent, in the last quarter
+
+[reason] # why merge at all: the drug has to need this pump, and the pump has to be good enough for it
+fit_required = true
+
+[conditions] # what turns a yes into a "yes, but"
+partners_may_leave = true # everybody who may walk away has to agree in writing first
+recall_reserve_above = 100 # pumps
+explain_falling_cash = true

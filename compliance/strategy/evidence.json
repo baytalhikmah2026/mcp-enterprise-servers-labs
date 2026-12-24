@@ -1,5 +1,5 @@
 {
-  "run_id": "59eab2a6-9e8e-49d8-ac34-0823a9ec66bf",
+  "run_id": "53aeff38-584f-44f2-82ee-93410af8fbd7",
   "facts": [
     {
       "name": "quillon: revenue in a year",
@@ -79,7 +79,7 @@
     },
     {
       "name": "similar companies: worth",
-      "value": "4.42",
+      "value": "4.50",
       "unit": "times their yearly revenue",
       "how": "the median of the peers",
       "sources": [
@@ -184,10 +184,10 @@
       "state": "answered",
       "reason": "",
       "answer_sha256": "0bb9c5dcc5e4a2b226926c7f2fe0dc2a17c3049ee6ad31da6258baba51a65b1f",
-      "our_line": 39,
-      "our_hash": "c805b72f1e5fcd03d71ad9ca1adb90315a6dfea462d080a541d79f1f1a5f2367",
-      "server_line": 39,
-      "server_hash": "1d5c9e33fc570405066c4a1457334492f1957ce8f8d60ce742319c79bbb47e3f"
+      "our_line": 93,
+      "our_hash": "0480a8f16eedea1c1b9cff6f13b85c53970a864c39e56b532c161863582104c7",
+      "server_line": 1021,
+      "server_hash": "1d7960470be0d9d042296f04e7669dd633e52836e539c3ac05104dcedda02d28"
     },
     {
       "question": "quillon-profit",
@@ -195,10 +195,10 @@
       "state": "answered",
       "reason": "",
       "answer_sha256": "bc6003861fa5867b224443b27851122f5db036b0486f559283625ae27a566644",
-      "our_line": 40,
-      "our_hash": "5a2d7ff4cd48823e28fa20c63285f564d9fb2ea2dc6e77e0adb3146d0107bded",
-      "server_line": 41,
-      "server_hash": "139a372e230f6a85873afff0494f9e45b034f632966d745a9f7c02ac5ab9c182"
+      "our_line": 94,
+      "our_hash": "75ef3a2299abe6770e457efa96ee3995ef11253bcf9c674e575a04d8c8fe755e",
+      "server_line": 1023,
+      "server_hash": "3f7513d58dcc8151d1a2bf84486703f1072c20b1d3af52bf3d2594903d7e5bc5"
     },
     {
       "question": "quillon-cash",
@@ -206,10 +206,10 @@
       "state": "answered",
       "reason": "",
       "answer_sha256": "220997bd99962b3b4f841fb1be4971d7e46fdf8ded2a530bda3aa5c24048e1a5",
-      "our_line": 41,
-      "our_hash": "1f404b60bc7b8f5941650c341ac2fc3879c34d837c4ea5789fde7eebbac44ca8",
-      "server_line": 43,
-      "server_hash": "b42e1452168759ea48139e1367ffe15db61912f2212ed9dcb73c684cf574c270"
+      "our_line": 95,
+      "our_hash": "2c2145e8430d6550f500b602b42895a02e9910e234189832b291a6207b602825",
+      "server_line": 1025,
+      "server_hash": "25cbcaaa9b8e0aaf855189ada66be14b93a0eb4429aa3d9b3fd3d9ab6d2fcf1d"
     },
     {
       "question": "halvenwick-revenue",
@@ -217,10 +217,10 @@
       "state": "answered",
       "reason": "",
       "answer_sha256": "f5381bc3a80058ed5b6dfb3ff07ae1707b646f04d048bbdd93929665bf5f221a",
-      "our_line": 42,
-      "our_hash": "f058da512ea737ab4814b5db8b69ff53e4100180947d14573416393252cad9b6",
-      "server_line": 45,
-      "server_hash": "a5723613595dd0dc4bf0def02726f48a79352981a600798f8be8e6d7fdf5ffa1"
+      "our_line": 96,
+      "our_hash": "e8c392f505e1275b89fdb30b6fdedcd3ecd894b952ab9433d451dd6c94a62e96",
+      "server_line": 1027,
+      "server_hash": "34502b4312d79c094306be6e53cff4ecd938576766395ed2e2fc01bcd2220017"
     },
     {
       "question": "halvenwick-profit",
@@ -228,10 +228,10 @@
       "state": "answered",
       "reason": "",
       "answer_sha256": "c2ca9546affcb5dcf275b66cdf41f9d0e29e3f62db4f194b74ade1840a9905c2",
-      "our_line": 43,
-      "our_hash": "3b6a9b4103c8ce05beeb563a219653ff548198045a45206b6d1950238716ed3b",
-      "server_line": 47,
-      "server_hash": "66476239bdf58cac358df7eb15ba2df807779ca1a51fcd418e407410f14d4480"
+      "our_line": 97,
+      "our_hash": "c6bd738fba9b32bcbb0a412a2a001c838ba687dee107c1ef76e5c95dec7ad240",
+      "server_line": 1029,
+      "server_hash": "aa9be118437463dfaf67bb673a5b27ec5b1fa1593bf61d72eecbf472155bd682"
     },
     {
       "question": "halvenwick-cash",
@@ -239,10 +239,10 @@
       "state": "answered",
       "reason": "",
       "answer_sha256": "fbe3ba797a5f74d9d0defac78ee1cad0a2fb73557e83fea53804d2706584fa97",
-      "our_line": 44,
-      "our_hash": "930c58d9627b4222ccf2db99efb05aaaeb48fb096d39dc8867b06d6f7aa9e6f0",
-      "server_line": 49,
-      "server_hash": "14607b9c418dbdf4dd0093a041e9495d4afe8402268019fa70463c85acc909c1"
+      "our_line": 98,
+      "our_hash": "2a657d3f019dac0df85beeacaaa032be937891ae54c93aa6f26ee0c24226aa82",
+      "server_line": 1031,
+      "server_hash": "940b9c4b42593bc5836540c2b6b7d6e3eae8ff1dc182a63ac28671811ce3f3d3"
     },
     {
       "question": "recall",
@@ -250,21 +250,21 @@
       "state": "answered",
       "reason": "",
       "answer_sha256": "7e973f9baa202fb995bb345f9c3d99fdd38793622424e3b1a5deb84a7f83cf16",
-      "our_line": 45,
-      "our_hash": "a279be5fff1c238f306837d20303616b26cb673c5d5ed0f0a27b29be2890c4c1",
-      "server_line": 51,
-      "server_hash": "a293392adff5293dc172f34ec09288645ea7b572c04725d14d67771abc31bbb4"
+      "our_line": 99,
+      "our_hash": "bd28ece2d41526a1fc154bd4e91f2a01f8bf7f9f40bc708625c2326f6ee6e3f5",
+      "server_line": 1033,
+      "server_hash": "364f16d0ee626d4b38c0fdbf39ae53fa6f78dcd11b0cc7e457cb1587297f5133"
     },
     {
       "question": "market",
       "tool": "market-wire__peer_multiples",
       "state": "answered",
       "reason": "",
-      "answer_sha256": "ced65010f684e88ab9c77b3924764084fd3c85b2b50bf39c04abdc5319571848",
-      "our_line": 46,
-      "our_hash": "5aef7045fd45048aafc28c668a8d2f9e5aa1d83ca8daabe5d626fe6d93d90abe",
-      "server_line": 9,
-      "server_hash": "81e1f1dba851926a7916ca5f7926c19eaf53a2513e18287697b2ae40b5f977ca"
+      "answer_sha256": "3531e72272944f63cb840a02a7f95da78331820679899b74d634c7d55cf146cd",
+      "our_line": 100,
+      "our_hash": "de523e696420c916993ca91b0fd1dceda42928dd7fdd56faaf6b91381f019b9d",
+      "server_line": 479,
+      "server_hash": "cfb0f9a0b7016edeac9ca185c2016daf0b2923ed778fe2ef3462c35178ee7772"
     },
     {
       "question": "need",
@@ -272,10 +272,10 @@
       "state": "answered",
       "reason": "",
       "answer_sha256": "6da874cee801cceeed8d23744531fcb5b057b602a46b4e8b4bd6fce9bb3c0ec9",
-      "our_line": 47,
-      "our_hash": "a046f3730fc2c9e10a374d8bc1aa541a5e381b3f00d75bff84146eb12378b63a",
-      "server_line": 25,
-      "server_hash": "bc61f9197b20dfd26b7868bac5b716e78a87d27ca0eef3d527cd17ee9de40f4c"
+      "our_line": 101,
+      "our_hash": "5b01297fd80028c99f5566c653f382235aa33c316130c7cc3e46339aa237395f",
+      "server_line": 311,
+      "server_hash": "961a9960204f92fa09fc8a6e69e84cfc40753115699e9265a17cd3604cb32ddb"
     },
     {
       "question": "device",
@@ -283,10 +283,10 @@
       "state": "answered",
       "reason": "",
       "answer_sha256": "19a03ffd4df1f40d80b13199f743121a63a90d74c5dab6a1920eb0a56f003589",
-      "our_line": 48,
-      "our_hash": "28fb193ec5a90ffaaf7d9bc32cebe9ba38a398a1de7969ab4cb646123ffbe54a",
-      "server_line": 27,
-      "server_hash": "87058c8bfe76a69a00c44800d1c837044f23109cad53644e41f5a0fc0e9cd327"
+      "our_line": 102,
+      "our_hash": "84c77641a63cc7c7e825c9136fa71537f44801d5f49f86baade856041d5a9ed6",
+      "server_line": 313,
+      "server_hash": "e8e139c2583484b64edd092c62a812145adea50b61741f117532a6c2eec9a9bc"
     },
     {
       "question": "licence",
@@ -294,10 +294,10 @@
       "state": "answered",
       "reason": "",
       "answer_sha256": "021b172a387ed7295463e2a6073b87e91d9ab5e358404967bed939af6fa32dee",
-      "our_line": 49,
-      "our_hash": "96f878d1aedadbf58216997aa7976bbdd51f6935555b5e853e0221c9ce71698a",
-      "server_line": 29,
-      "server_hash": "81fd0d99c20aa2b1ad4f1cef4f0cf48e5a1deceaf16f3c03dbcc33a97e0151e2"
+      "our_line": 103,
+      "our_hash": "ee7af449bd9f6d9e7f3444deb0cca2abe0ab4ab29061e3ffb57f60779a8276f7",
+      "server_line": 315,
+      "server_hash": "c42efa980b8df3ff7c9bdb4fcc145b559ceeb766b9a416e32424f13a1a9146ac"
     },
     {
       "question": "exits",
@@ -305,10 +305,10 @@
       "state": "answered",
       "reason": "",
       "answer_sha256": "d2e400735d62692f7e1666b1a6008ede84c1b285c3fc02465b6e6e5522f1a220",
-      "our_line": 50,
-      "our_hash": "c7a40c7956663e48bfa6ff06497cd977cd32c5f9fa9b0f331318b213d192c5c8",
-      "server_line": 5,
-      "server_hash": "5b11644eb0e30c3b53b04ab6de440d79fcebd87d7019dc00f95feb2fb5ea6595"
+      "our_line": 104,
+      "our_hash": "49d9f3e63ef36db6cc05399202323c7c5d22a955d13883e4b1085ab5177448e2",
+      "server_line": 11,
+      "server_hash": "5242dfec4e75646a1be87f643f858edadbacffac5d496e1b2ffa6a3bcb33a344"
     },
     {
       "question": "corvane",
@@ -316,10 +316,10 @@
       "state": "answered",
       "reason": "",
       "answer_sha256": "6271d396ca2264b4422ec2e8574f83050d392c565008f6dfad87c4a7271511da",
-      "our_line": 51,
-      "our_hash": "e19020fb60ba2088c1596171fc9f9c1ce11b4e65b393dc03517946e89ee0672b",
-      "server_line": 14,
-      "server_hash": "133453aa669fe8449c77993f84c3674f3be8f676cdea3534daf61bb13afbc752"
+      "our_line": 105,
+      "our_hash": "7a96dcb62e51c58c2b47ab6fd4a2d9294c30df1fb3bc43dbc221b51062adef8e",
+      "server_line": 23,
+      "server_hash": "f40c1dcab763cb64b437b1b061808f4e60bf550259dbc839573304283e51b9c2"
     },
     {
       "question": "tessaly",
@@ -327,10 +327,10 @@
       "state": "answered",
       "reason": "",
       "answer_sha256": "95b4bfc36602403fe205f2190bd344530cb37df9475a7ed563fb6f9b7c4de8cd",
-      "our_line": 52,
-      "our_hash": "91aa45c04fcadd1ee6820f93f864529492b2d50fd6b5f34cd2411f799a389bbf",
-      "server_line": 11,
-      "server_hash": "71a84103b7b21b61b4bb5c88d6105e1fc25e45a0b8c38bf862044acf86693868"
+      "our_line": 106,
+      "our_hash": "81fb71e7956780d19cf40f2820d570cd6d663433199798c14a283682db480c24",
+      "server_line": 23,
+      "server_hash": "ba75b01b7dc5f4bdb305b5b43ea854f0e60ebbaddcf3ca72000f34705f2f2c3e"
     },
     {
       "question": "pipeline",
@@ -338,10 +338,10 @@
       "state": "answered",
       "reason": "",
       "answer_sha256": "3e9310660b14e691f4642884cb27bae8eb84b51829d6d4ae895b53aed8c4d729",
-      "our_line": 53,
-      "our_hash": "145f7ea8820f4f57c94f0e7055561dc3fdc7294c07c92abe24772499b4f01362",
-      "server_line": 13,
-      "server_hash": "02f43b8c0e5d185228379ac447884c3c21b0a88e87bc36a82e1218c4452fbe39"
+      "our_line": 107,
+      "our_hash": "30e54d62112b7834de1accb8add0f861422ec8826a079169b7401657f8f1b6f1",
+      "server_line": 25,
+      "server_hash": "c26a4e18058220cfc2f7801991e5c02f50b0f61fd13d7ebfd8ed8ff363983c65"
     },
     {
       "question": "same-customers",
@@ -349,73 +349,73 @@
       "state": "denied",
       "reason": "this is sealed: it only opens for a program with a fresh pass of its own",
       "answer_sha256": "",
-      "our_line": 54,
-      "our_hash": "3374e3a854460100e379cdb77d5c3560df1783698dd196509b49e5e857da9403",
-      "server_line": 16,
-      "server_hash": "f6fa59cd6f5986cf01eb8ce7a4818d65abb9bcad4f199f621053f9e4ec3bd48d"
+      "our_line": 108,
+      "our_hash": "f4407e26d655145b1b89864a3f70153ad8fddb17cdc8c7c1a1fd53326507ec6f",
+      "server_line": 25,
+      "server_hash": "1a4f91e6c9f6b6fa146d5ce502f1c973aad7e48a718b81b410124f8346bc8f7b"
     },
     {
       "question": "more-1",
       "tool": "ip-library__search_by_meaning",
       "state": "answered",
       "reason": "",
-      "answer_sha256": "d4cc53ffafd5541102234c61e7350889110c48b9b2166b6fd380147fa2fc1bf1",
-      "our_line": 55,
-      "our_hash": "aa1acb4edc3e982b495734b35875ac5d025d7dbe31831582748b5c3ec943a6a1",
-      "server_line": 31,
-      "server_hash": "ad7e0c7ed0d205029e529c0cfb193f3bc619f1c2c48c83b08d32db2c408e80fa"
+      "answer_sha256": "7680ed630ce9c39be8fed09db2851d0e64ff6f117a1642b53d3c57f15f2ca56d",
+      "our_line": 109,
+      "our_hash": "4af12de6fccff073ee61407a9d1012d457fccac66f4d6dd9fe5ad8eb578d2d24",
+      "server_line": 317,
+      "server_hash": "185c7e687ab4afb59a354836383235c9da9ab267d7a8fb773da6ac519b92bb06"
     },
     {
       "question": "more-2",
       "tool": "ip-library__search_by_meaning",
       "state": "answered",
       "reason": "",
-      "answer_sha256": "fda4a185d7bdef172be266a546425fed3079e951cf72f0cb6c78d86e53c3094a",
-      "our_line": 56,
-      "our_hash": "4013bea06f5984e70892c306613a7457e1684c09c01b00a15cf70b04f97cdf23",
-      "server_line": 33,
-      "server_hash": "8f88c2ba14d444f6d9a594f814e78f3f50aa06bc6d053e984c80ce88b57a8ff1"
+      "answer_sha256": "62f2a8c24b5ad65fe75f35a4b47b4f134a76e21de5f6abfc17db3ebce34867ee",
+      "our_line": 110,
+      "our_hash": "8c18527d81e49dbbd053d67813ed92e42806f5f02c3079da8cfbb1eda257c0c3",
+      "server_line": 319,
+      "server_hash": "962ac079e40210959af99fd4707d5cc3a01689518281efd8fd28746c0697c12d"
     },
     {
       "question": "more-3",
       "tool": "ip-library__search_by_meaning",
       "state": "answered",
       "reason": "",
-      "answer_sha256": "11414b6bf582e9de43bfe4cbe645ff8480327f14628b51cf3d379f623d92a895",
-      "our_line": 57,
-      "our_hash": "252968b65d69ca6671399ea22b54a78b8deea170b22ef882897a372bdbbaf89d",
-      "server_line": 35,
-      "server_hash": "d8aecc50db124832a3c9cb7e9b20ea2731e675165fe5fa6bd0224ffe7768f392"
+      "answer_sha256": "c16bdfbf42b6616d8015d8327d2dabe3bacc53a3687f61be2dd982ed749a571d",
+      "our_line": 111,
+      "our_hash": "7d555bd1cc172f4ea02b74c0308798244d6a71b5c586a3ce7b980b9caeb6a243",
+      "server_line": 321,
+      "server_hash": "0874881931a8705196c7ebdc538cf1e9237f825b3c56f08521760f695c499fe2"
     }
   ],
   "books": {
     "blobs-local": {
-      "seq": 16,
-      "hash": "f6fa59cd6f5986cf01eb8ce7a4818d65abb9bcad4f199f621053f9e4ec3bd48d"
+      "seq": 25,
+      "hash": "1a4f91e6c9f6b6fa146d5ce502f1c973aad7e48a718b81b410124f8346bc8f7b"
     },
     "contracts-local": {
-      "seq": 6,
-      "hash": "09f062af756aee419c175e99e79d0f2cd606fa2b4d856d20d55dd091336505bb"
+      "seq": 12,
+      "hash": "168be9d63bb6f39cf0eff0db25c6bf66efffb9129fe8e8a47380c276a52c0261"
     },
     "dataroom-local": {
-      "seq": 14,
-      "hash": "8a4d42fd51fcae50c7002751c64f910067eec2c102c998002c381b0ab8d67a04"
+      "seq": 26,
+      "hash": "d014cf71990656972317c2b1d585f37ead36e86f45b244c5d63481bb9e9b1d27"
     },
     "finance": {
-      "seq": 52,
-      "hash": "23cf9a87a9e87d68638405aac9a1ea5626170e218d3dad0f95eeb579879f2f0c"
+      "seq": 1034,
+      "hash": "1ccd55c00851b04189d5fe60635aa3b4de75aa48a06b9ac74000a6b5a9a12dfd"
     },
     "ip-library": {
-      "seq": 36,
-      "hash": "e9b98cba9708817f56df22e58b13c84848b4f993a30cb48a4a038f26b80b5ff7"
+      "seq": 322,
+      "hash": "84c1717e973c4ea350f5dba7abdcf2074d4e21a09dc7741b9c8ad9f6e66f6a75"
     },
     "market-wire": {
-      "seq": 10,
-      "hash": "91232e6a4b20104e5cefee2a45132f571644d3c7359c8292daee23b373381c1b"
+      "seq": 480,
+      "hash": "bf8558aaea017a0189adc26f3020ecca263974c86c4a477314dd8d7c630e79f8"
     },
     "merger-local": {
-      "seq": 57,
-      "hash": "252968b65d69ca6671399ea22b54a78b8deea170b22ef882897a372bdbbaf89d"
+      "seq": 111,
+      "hash": "7d555bd1cc172f4ea02b74c0308798244d6a71b5c586a3ce7b980b9caeb6a243"
     }
   }
 }
