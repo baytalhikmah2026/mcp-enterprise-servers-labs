@@ -1,0 +1,84 @@
+# The site next to hall 2, and the long line to the office. Everything's pretend, and everything runs on this computer.
+#   docker compose -f infra/edge/compose.yaml up -d --build --wait
+name: c5-site
+
+networks:
+  c5-site: { name: c5-site, internal: true } # the plant: hall, edge, judge
+  c5-office: { name: c5-office, internal: true } # far away; only the line touches both
+
+x-ours: &ours
+  image: larkspur:0.6.1
+  build: ../..
+  user: "1000:1000"
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 256m
+  restart: unless-stopped
+
+services:
+  hall: # the pretend controller from Lab 86
+    <<: *ours
+    container_name: c5-site-hall
+    entrypoint: [larkspur-hall-2]
+    command: []
+    networks: [c5-site]
+    environment: { LARKSPUR_PLC_HOST: 0.0.0.0 }
+
+  opa: # a judge of its own: without a line, nobody can ask the one in the office
+    image: openpolicyagent/opa:1.23.3-static
+    container_name: c5-site-opa
+    command: [run, --server, "--addr=0.0.0.0:8181", --skip-version-check, "--ignore=*_test.*", /policies]
+    networks: [c5-site]
+    volumes: [../../policies:/policies:ro]
+    healthcheck:
+      test: [CMD, /opa, eval, --fail, 'http.send({"method": "get", "url": "http://localhost:8181/health"}).status_code == 200']
+      interval: 5s
+    mem_limit: 128m
+    restart: unless-stopped
+
+  edge: # collects, sums up, sends, and holds our MCP server
+    <<: *ours
+    container_name: c5-site-edge
+    entrypoint: [python, -m, larkspur.edge.keeper]
+    command: []
+    networks: [c5-site]
+    volumes:
+      - ../../infra/certs/out:/app/infra/certs/out:ro
+      - ../../infra/regions:/app/infra/regions:ro
+      - ../../policies:/app/policies:ro
+      - ../../var/audit:/app/var/audit
+      - ../../var/edge:/app/var/edge
+    environment:
+      LARKSPUR_PLC_HOST: hall
+      LARKSPUR_OPA_URL: http://opa:8181
+      LARKSPUR_CLIENT_CERT: edge
+      LARKSPUR_EDGE_EVERY: 10 # seconds. In real life, 60 or more; here, you don't want to wait
+    depends_on:
+      opa: { condition: service_healthy }
+
+  line: # in both worlds. On the site it's called "office", because that's where it leads
+    <<: *ours
+    container_name: c5-site-line
+    entrypoint: [python, -m, larkspur.edge.line]
+    command: ["far-office:9443", "hall:5020"]
+    networks:
+      c5-site: { aliases: [office] }
+      c5-office: { aliases: [line] }
+    environment: { LARKSPUR_LINE_MS: 45 }
+
+  office:
+    <<: *ours
+    container_name: c5-site-office
+    entrypoint: [python, -m, larkspur.edge.office]
+    command: []
+    networks:
+      c5-office: { aliases: [far-office] }
+    volumes:
+      - ../../infra/certs/out:/app/infra/certs/out:ro
+      - ../../var/office:/app/var/edge
+    environment:
+      LARKSPUR_HTTP_HOST: 0.0.0.0
+      LARKSPUR_SERVER_CERT: office
+      LARKSPUR_PLC_HOST: line # for the measurement: how would it be without the edge?

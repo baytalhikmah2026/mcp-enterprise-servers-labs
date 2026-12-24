@@ -145,6 +145,13 @@
       "url": "https://localhost:8116/mcp",
       "protocolEra": "modern"
     },
+    "larkspur-edge": {
+      "type": "stdio",
+      "command": "docker",
+      "args": ["exec", "-i", "-e", "LARKSPUR_SIDE", "-e", "LARKSPUR_ROLES", "c5-site-edge", "larkspur-edge"],
+      "protocolEra": "modern",
+      "connectionTimeout": 60000
+    },
     "larkspur-overview": {
       "type": "stdio",
       "command": "uv",

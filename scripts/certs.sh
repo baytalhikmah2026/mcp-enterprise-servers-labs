@@ -10,7 +10,7 @@
 set -euo pipefail
 OUT=infra/certs/out
 CA=https://localhost:9000
-SERVERS="dataroom finance ip-library blobs plant-stream gateway memory numbers-desk sealed-desk deal-desk balancer market-wire inventory plant-control" # our own servers, and a doorbell
+SERVERS="dataroom finance ip-library blobs plant-stream gateway memory numbers-desk sealed-desk deal-desk balancer market-wire inventory plant-control edge office" # our own servers, and a doorbell
 OPENSSL_IMAGE=owasp/modsecurity-crs:4.31.0-nginx-202612200312 # the WAF's image has openssl inside
 BACKUP="$HOME/.config/larkspur/ca-backup.tar.gz"
 in_ca() { docker exec -i c5-step-ca "$@"; }
