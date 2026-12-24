@@ -1,0 +1,54 @@
+{
+  "we": {
+    "version": "0.7.1",
+    "docker": "29.10.2",
+    "uv": "0.14.0"
+  },
+  "files": {
+    "uv.lock": "9fecfc7637b6a264",
+    "Dockerfile": "96d284563f36df84",
+    "src": "264f925c90b4668d",
+    "policies": "c06f7bcafcbc40a7",
+    "infra": "14452d9f0cfd519f",
+    "dataroom": "a7d86c6301219667",
+    "ip-library": "00956287eb23285a",
+    "deal-files": "6d10c7d38919dc7e"
+  },
+  "images": {
+    "apache/kafka:4.4.0": "f7239a4dfcaae41e",
+    "c5-enclave:1": "ff4c965ba53e2d57",
+    "c5-toolbox:1": "eaeae2753a5eb04c",
+    "chrislusf/seaweedfs:4.59": "8c036c0b8d49ba69",
+    "grafana/loki:3.7.11": "06708919fb4af474",
+    "hapiproject/hapi:v9.0.0-1": "ff2ad5ca5be29a89",
+    "haproxy:3.4.10-alpine@sha256:eb760ad68bff4bef110822057c299adf13919dcf21bcd4883e16516e8c7f9388": "3d43952892569372",
+    "hashicorp/vault:2.2.2": "88bba4fe27439015",
+    "larkspur:0.7.1": "ee8cf62ec8d1bc12",
+    "milvusdb/milvus:v3.0.8": "37acdeb71cc2b629",
+    "neo4j:2026.11.0-community": "b705b374b32b1c24",
+    "ollama/ollama:0.40.25": "18943958c91a788f",
+    "openpolicyagent/opa:1.23.3-static": "89415c1b26a572f9",
+    "owasp/modsecurity-crs:4.32.0-nginx-202612220412": "caac7fc91cdd058c",
+    "postgres:19.0": "fe702cacecc5c0a5",
+    "python:3.14-slim-trixie": "b4aea3fc2c5a2517",
+    "quay.io/keycloak/keycloak:26.8.4": "c580d21b78651634",
+    "registry:3.1.4@sha256:5899cc96578f6bebce9d7cf8a910ced5f15b42ca5914544d2552ba8e89cfb92a": "e2a8d79e88d5a459",
+    "smallstep/step-ca:0.31.0": "b9dd76bdab6ae2ec",
+    "stoplight/prism:5.14.3": "d07618841ecb9c2c",
+    "valkey/valkey:9.2.2": "d9ee919614f55700"
+  },
+  "models": {
+    "t6:latest": "2bdcc43a49b91341",
+    "t4:latest": "91bc3db763a25bb6",
+    "llama3.2:orig": "a80c4f17acd55265",
+    "nomic-embed-text:v1.5": "0a109f422b47e3a3",
+    "llama3.2:3b": "a80c4f17acd55265"
+  },
+  "data": {
+    "finance.figures": 32,
+    "finance.batches": 3,
+    "finance.deliveries": 6,
+    "passages in the library": 16,
+    "files in the store": 11
+  }
+}

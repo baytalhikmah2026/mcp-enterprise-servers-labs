@@ -302,6 +302,7 @@ services:
     healthcheck:
       test: [CMD, pg_isready, -h, localhost, -U, postgres, -d, larkspur]
       interval: 5s
+      start_period: 90s # an empty database furnishes itself first, and that takes a while
     restart: unless-stopped
 
   # The copy in the US (profile "second"). Empty tables with the same rules; the rows come over the border.
