@@ -152,6 +152,13 @@
       "protocolEra": "modern",
       "connectionTimeout": 60000
     },
+    "larkspur-research": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "larkspur-research"],
+      "protocolEra": "modern",
+      "connectionTimeout": 60000
+    },
     "larkspur-overview": {
       "type": "stdio",
       "command": "uv",

@@ -1,0 +1,11 @@
+# Words that may travel to a public search box, and words that never may.
+
+# Written small and without spaces or hyphens, so that "qb 17" and "QB-17" are the same thing.
+never = ["qb17", "qb22", "qb31", "quillon", "halvenwick", "orrinmoor", "larkspur", "hv04", "hv03"]
+
+# Ordinary words of the trade. A search made only of these tells nobody anything about us.
+public = [
+  "accuracy", "alarm", "clinical", "closed", "control", "delivery", "dose", "dosing", "drug", "error", "flow",
+  "infusion", "loop", "measurement", "medical", "patient", "pressure", "pump", "pumps", "rate", "safety",
+  "sensor", "sensors", "smart", "valve", "valves", "wearable",
+]

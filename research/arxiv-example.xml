@@ -1,0 +1,102 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/CW444u6savfjp+q3faeaU7vDiQw</id>
+  <title>arXiv Query: search_query=all:"infusion pump"&amp;id_list=&amp;start=0&amp;max_results=5</title>
+  <updated>2026-12-24T06:20:35Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=all:%22infusion+pump%22&amp;start=0&amp;max_results=5&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>5</opensearch:itemsPerPage>
+  <opensearch:totalResults>11</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2509.14604v1</id>
+    <title>Threats and Security Strategies for IoMT Infusion Pumps</title>
+    <updated>2025-09-18T04:29:07Z</updated>
+    <link href="https://arxiv.org/abs/2509.14604v1" rel="alternate" type="text/html"/>
+    <published>2025-09-18T04:29:07Z</published>
+    <author>
+      <name>Ramazan Yener</name>
+    </author>
+    <author>
+      <name>Muhammad Hassan</name>
+    </author>
+    <author>
+      <name>Masooda Bashir</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/1908.06086v1</id>
+    <title>A Reliable IoT-Based Embedded Health Care System for Diabetic Patients</title>
+    <updated>2019-08-16T04:29:52Z</updated>
+    <link href="https://arxiv.org/abs/1908.06086v1" rel="alternate" type="text/html"/>
+    <published>2019-08-16T04:29:52Z</published>
+    <author>
+      <name>Zeyad A. Al-Odat</name>
+    </author>
+    <author>
+      <name>Sudarshan K. Srinivasan</name>
+    </author>
+    <author>
+      <name>Eman M. Al-Qtiemat</name>
+    </author>
+    <author>
+      <name>Sana Shuja</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2312.08160v1</id>
+    <title>Towards Evaluating the Security of Wearable Devices in the Internet of Medical Things</title>
+    <updated>2023-12-13T14:12:52Z</updated>
+    <link href="https://arxiv.org/abs/2312.08160v1" rel="alternate" type="text/html"/>
+    <published>2023-12-13T14:12:52Z</published>
+    <author>
+      <name>Yas Vaseghi</name>
+    </author>
+    <author>
+      <name>Behnaz Behara</name>
+    </author>
+    <author>
+      <name>Mehdi Delrobaei</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/1603.02130v2</id>
+    <title>From Design Contracts to Component Requirements Verification</title>
+    <updated>2016-04-22T21:28:19Z</updated>
+    <link href="https://arxiv.org/abs/1603.02130v2" rel="alternate" type="text/html"/>
+    <published>2016-03-07T16:09:42Z</published>
+    <author>
+      <name>Jing Liu</name>
+    </author>
+    <author>
+      <name>John D. Backes</name>
+    </author>
+    <author>
+      <name>Darren Cofer</name>
+    </author>
+    <author>
+      <name>Andrew Gacek</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/1812.02357v1</id>
+    <title>IoT-Based Secure Embedded Scheme for Insulin Pump Data Acquisition and Monitoring</title>
+    <updated>2018-12-06T05:32:35Z</updated>
+    <link href="https://arxiv.org/abs/1812.02357v1" rel="alternate" type="text/html"/>
+    <published>2018-12-06T05:32:35Z</published>
+    <author>
+      <name>Zeyad A. Al-Odat</name>
+    </author>
+    <author>
+      <name>Sudarshan K. Srinivasan</name>
+    </author>
+    <author>
+      <name>Eman Al-qtiemat</name>
+    </author>
+    <author>
+      <name>Mohana Asha Latha Dubasi</name>
+    </author>
+    <author>
+      <name>Sana Shuja</name>
+    </author>
+  </entry>
+</feed>

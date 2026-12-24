@@ -203,6 +203,8 @@ class Settings(BaseSettings):
     edge_every: int = 60
     office_url: str = "https://office:9443"
     line_ms: int = 45
+    # Lab 89: really ask arXiv? Otherwise, we read the saved example
+    research_live: bool = False
 
 
 if __name__ == "__main__":

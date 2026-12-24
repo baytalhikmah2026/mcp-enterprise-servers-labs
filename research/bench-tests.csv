@@ -1,0 +1,5 @@
+date,test,pump,flow_error_percent,runs
+2026-06-11,steady flow,wearable prototype A,1.8,40
+2026-06-25,steady flow,wearable prototype B,1.1,40
+2026-07-09,cold room,wearable prototype B,2.6,24
+2026-07-23,patient moves,wearable prototype B,3.4,36

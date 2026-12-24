@@ -58,7 +58,9 @@
     "reserve_stock": "warehouse",
     "hall_climate": "plant people",
     "set_cooling": "hall crew",
-    "hall_history": "plant people"
+    "hall_history": "plant people",
+    "find_papers": "everyone",
+    "bench_tests": "everyone"
   },
   "touches": {
     "read_document": "dataroom://{document}",
@@ -78,7 +80,8 @@
     "reserve_stock": "stock://orders/{order_key}",
     "hall_climate": "plc://halls/{hall}",
     "set_cooling": "plc://halls/{hall}",
-    "hall_history": "edge://halls/{hall}/history"
+    "hall_history": "edge://halls/{hall}/history",
+    "bench_tests": "lab://{company}/bench"
   },
   "labels": {
     "dataroom://shared/": { "side": "shared", "sensitivity": "open" },
@@ -118,6 +121,7 @@
     "soc://halvenwick/": { "side": "halvenwick", "sensitivity": "clean-team", "purposes": ["valuation", "antitrust-review"] },
     "stock://": { "side": "halvenwick", "sensitivity": "internal" },
     "plc://": { "side": "halvenwick", "sensitivity": "internal" },
-    "edge://": { "side": "halvenwick", "sensitivity": "internal" }
+    "edge://": { "side": "halvenwick", "sensitivity": "internal" },
+    "lab://quillon/": { "side": "quillon", "sensitivity": "clean-team", "purposes": ["valuation", "antitrust-review"] }
   }
 }
