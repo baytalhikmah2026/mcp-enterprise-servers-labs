@@ -1,0 +1,12 @@
+# Only for the stress test of the three servers, and only on your own computer: the limits for a single caller are far away.
+# It goes on top of compose.yaml and capstone.yaml. scripts/crucible.sh uses it, and puts everything back afterwards.
+x-wide: &wide
+  environment:
+    LARKSPUR_CALLS_PER_MINUTE: "1000000"
+    LARKSPUR_RATE_PER_SECOND: "100000"
+    LARKSPUR_RATE_BURST: "100000"
+
+services:
+  finance: *wide
+  ip-library: *wide
+  market-wire: *wide
