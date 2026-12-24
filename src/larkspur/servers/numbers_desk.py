@@ -47,6 +47,7 @@ def build_server(settings: Settings | None = None, verifier: TokenVerifier | Non
         "agent_tools": "finance__batch_report,finance__customer_deliveries,finance__quarterly_figures",
         "agent_max_steps": 4,
     })
+    lake = Lake(settings)
     mcp = MCPServer(
         "larkspur-numbers-desk",
         version=__version__,
@@ -64,7 +65,7 @@ def build_server(settings: Settings | None = None, verifier: TokenVerifier | Non
         """Ask a specialist about quarterly figures, batches of parts and deliveries to customers."""
         who, steps = CURRENT.get(), []
         # On the network, the desk swaps the caller's token for one that only opens finance. On stdio, the caller is you.
-        door = connect(finance or load_server("larkspur-finance")) if caller() is None else Lake(settings).open("finance")
+        door = connect(finance or load_server("larkspur-finance")) if caller() is None else lake.open("finance")
         try:
             async with door as opened:
                 answer = await run_agent(

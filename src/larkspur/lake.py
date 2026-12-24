@@ -14,11 +14,11 @@ from mcp.types import TextContent
 
 from larkspur.middleware import RUN_ID
 from larkspur.network import PORTS
+from larkspur.pool import OpenLines
 from larkspur.security.attestation import PROOF
 from larkspur.security.auth import caller
 from larkspur.security.context import CURRENT, PURPOSE
-from larkspur.security.exchange import swap_token
-from larkspur.security.tls import client_context
+from larkspur.security.exchange import KeyRing
 from larkspur.settings import Settings
 
 log = logging.getLogger(__name__)
@@ -28,6 +28,14 @@ Question = tuple[str, dict[str, Any]]  # a tool, and its arguments
 class Lake:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
+        self.keys = KeyRing(settings)
+        self.lines: dict[str, OpenLines] = {}
+
+    def lines_to(self, name: str) -> OpenLines:
+        """The open lines to one server: the same ones for everybody."""
+        if name not in self.lines:
+            self.lines[name] = OpenLines(self.settings, name)
+        return self.lines[name]
 
     @asynccontextmanager
     async def open(self, name: str) -> AsyncIterator[Client]:
@@ -36,11 +44,12 @@ class Lake:
         if who is None:
             raise ToolError("this only works with a token")
         # Their token was made for us and stays here. The server behind us gets a new one, about the same person.
-        token = await swap_token(self.settings, who.token, f"{name}:read")
+        token = await self.keys.swap(who, f"{name}:read")
+        lines = self.lines_to(name)
         async with (
-            httpx2.AsyncClient(
-                verify=client_context(self.settings), headers={"Authorization": f"Bearer {token}"}, timeout=10
-            ) as http,
+            lines.place(),
+            # The client is one person's envelope, with their token on it. Only the lines below it are shared.
+            httpx2.AsyncClient(transport=lines, headers={"Authorization": f"Bearer {token}"}, timeout=10) as http,
             Client(streamable_http_client(self.settings.lake_url.format(name=name, port=PORTS[name]), http_client=http)) as client,
         ):
             yield client

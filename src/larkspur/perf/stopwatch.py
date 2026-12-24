@@ -3,7 +3,7 @@ import math
 import os
 import platform
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 
@@ -35,6 +35,16 @@ def measure(work: Callable[[], object], runs: int = 5, before: Callable[[], obje
             before()
         started = time.perf_counter()
         work()
+        seconds.append(time.perf_counter() - started)
+    return Times(seconds)
+
+
+async def measure_async(work: Callable[[], Awaitable], runs: int = 5) -> Times:
+    """The same for work that waits, such as a question to a server. One after the other, never at the same time."""
+    seconds = []
+    for _ in range(runs):
+        started = time.perf_counter()
+        await work()
         seconds.append(time.perf_counter() - started)
     return Times(seconds)
 

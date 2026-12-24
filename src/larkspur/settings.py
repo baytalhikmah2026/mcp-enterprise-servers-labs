@@ -178,6 +178,9 @@ class Settings(BaseSettings):
     # Lab 73: the sealed desk, and the file with its pass (None = we have no pass to show)
     sealed_desk_secret: SecretStr = SecretStr("")
     pass_file: Path | None = None
+    # Lab 76: how many of us may talk to one server behind the front door at once, and how long the next one waits
+    lake_places: int = 10
+    lake_wait_seconds: float = 2
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ from psycopg.conninfo import make_conninfo
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
+from larkspur.metrics import POOL_IN_USE, POOL_WAITING
 from larkspur.security.vault import DatabaseLogins
 from larkspur.settings import Settings
 
@@ -59,6 +60,9 @@ class FinanceStore:
             max_lifetime=480,  # seconds: older than that, and it's replaced when it comes back
             kwargs={"row_factory": dict_row},
         )
+        numbers = self.pool.get_stats
+        POOL_IN_USE.labels("postgres").set_function(lambda: numbers()["pool_size"] - numbers()["pool_available"])
+        POOL_WAITING.labels("postgres").set_function(lambda: numbers().get("requests_waiting", 0))
 
     async def sign_in(self) -> str:
         """Where the database is, and today's name and password for it."""
