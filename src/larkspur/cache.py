@@ -54,8 +54,11 @@ class Cache:
         what = json.dumps([__version__, FORMAT, question, values, rights], separators=(",", ":"))
         return f"cache:{self.server}:{side}:{hashlib.sha256(what.encode()).hexdigest()}"
 
-    async def cached(self, side: str, question: str, *values: str, seconds: int, fetch: Callable[[], Awaitable]) -> Any:
-        """The answer from the shelf, or a fresh one that goes on the shelf for next time."""
+    async def cached(
+        self, side: str, question: str, *values: str, seconds: int, fetch: Callable[[], Awaitable],
+        keep: Callable[[Any], bool] = bool,
+    ) -> Any:
+        """The answer from the shelf, or a fresh one that goes on the shelf for next time, if `keep` agrees."""
         label = self.label(side, question, values)
         saved = await self.ask("get", label)
         if saved is not None:
@@ -67,7 +70,7 @@ class Cache:
                 log.warning("a strange jar on the shelf, asking the source: %s", error)
         CACHE_REQUESTS.labels(self.server, "miss").inc()
         answer = await fetch()  # if this fails, nothing is kept
-        jar = fill(answer) if answer else b""
+        jar = fill(answer) if answer and keep(answer) else b""
         if 0 < len(jar) <= LARGEST:  # "nothing found" isn't kept either: it may be there a minute from now
             # A little extra time, different for each jar, so that they don't all run out at the same moment
             await self.ask("set", label, jar, ex=seconds + random.randint(0, seconds // 10))

@@ -6,7 +6,7 @@ Run:  uv run larkspur-finance        (stdio)
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 import psycopg
@@ -25,7 +25,7 @@ from larkspur.schemas import Company
 from larkspur.security.auth import caller_side, token_rules
 from larkspur.security.gate import Gate
 from larkspur.settings import Settings
-from larkspur.stores.finance import FinanceStore
+from larkspur.stores.finance import FinanceStore, NotInTheCopy
 
 log = logging.getLogger(__name__)
 READ_ONLY = ToolAnnotations(read_only_hint=True, open_world_hint=False)
@@ -35,7 +35,17 @@ Item = Annotated[
 Batch = Annotated[str, Field(pattern=r"^HV-\d{4}$", description="a batch number, for example HV-0398")]
 
 
-class Quarter(BaseModel):
+class Row(BaseModel):
+    """What every answer can have: a note that it's from the copy."""
+
+    as_of: datetime | None = Field(
+        default=None,
+        exclude_if=lambda moment: moment is None,  # on normal days, it isn't in the answer at all
+        description="only there if our database is down: this comes from its copy in the US, and shows the state of this moment",
+    )
+
+
+class Quarter(Row):
     """One figure in one quarter, in millions."""
 
     period: str
@@ -43,7 +53,7 @@ class Quarter(BaseModel):
     currency: str
 
 
-class Delivery(BaseModel):
+class Delivery(Row):
     """Pumps that went to one customer."""
 
     batch: str
@@ -63,7 +73,7 @@ class Contact(BaseModel):
     phone: str
 
 
-class BatchReport(BaseModel):
+class BatchReport(Row):
     """A batch of parts, and where the pumps built with it are now."""
 
     batch: str
@@ -80,9 +90,18 @@ async def database() -> AsyncIterator[None]:
     """Turns the database's troubles into one plain sentence. The details belong in the log, not in the answer."""
     try:
         yield
+    except NotInTheCopy as error:
+        log.error("database: down, and %s", error)
+        raise ToolError("the finance database is down, and its copy can't answer this; that doesn't mean that there's nothing") from None
     except psycopg.Error as error:
         log.error("database: %s: %s", type(error).__name__, error)
         raise ToolError("the finance database can't answer right now; try again in a moment") from None
+
+
+def from_home(answer: list | dict | None) -> bool:
+    """Only answers from the database itself go on the shelf. The copy's may be out of date a minute from now."""
+    rows = answer if isinstance(answer, list) else [answer or {}]
+    return not any(row.get("as_of") for row in rows)
 
 
 def build_server(
@@ -132,7 +151,8 @@ def build_server(
         async with database():
             side = caller_side(settings)
             found = await cache.cached(
-                side, "figures", company, item, seconds=10 * MINUTE, fetch=lambda: store.figures(side, company, item)
+                side, "figures", company, item, seconds=10 * MINUTE,
+                fetch=lambda: store.figures(side, company, item), keep=from_home,
             )
         log.info("quarterly_figures: %s, %s: %d rows", company, item, len(found))
         return [Quarter(**row) for row in found]
@@ -142,7 +162,9 @@ def build_server(
         """One batch of pump parts: its supplier, its status, and every customer who received pumps built with it."""
         async with database():
             side = caller_side(settings)
-            found = await cache.cached(side, "batch", batch, seconds=MINUTE, fetch=lambda: store.batch(side, batch))
+            found = await cache.cached(
+                side, "batch", batch, seconds=MINUTE, fetch=lambda: store.batch(side, batch), keep=from_home
+            )
         if found is None:
             raise ToolError(f"there is no batch {batch}")
         log.info("batch_report: %s: %d deliveries", batch, len(found["deliveries"]))

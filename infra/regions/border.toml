@@ -16,10 +16,33 @@ what = "dataroom/halvenwick/plants"
 how = "folder"
 why = "the same"
 
+[[crosses]]
+what = "finance.figures"
+only = "company = 'halvenwick'"
+how = "copy"
+why = "the US site works with Halvenwick's figures, also when the line to the EU is down"
+
+[[crosses]]
+what = "finance.batches"
+how = "copy"
+why = "the recall can't wait for a repair"
+
+[[crosses]]
+what = "finance.deliveries"
+how = "copy"
+why = "the same; it names hospitals, never people"
+
+[[crosses]]
+what = "finance.heartbeat"
+how = "copy"
+why = "shows how old the copy is"
+
 # For the discussion, not for the test: what stays, and why
 [stays]
 "dataroom/halvenwick/letters" = "letters from patients; the label says: only in the EU"
 "dataroom/halvenwick/contracts" = "nobody in the US has asked for them"
+"finance.contacts" = "a phone book with real names; erasing people in one place is hard enough"
+"memory.items" = "what the assistant remembers about its users is personal, too"
 "dataroom/quillon" = "the US site works for Halvenwick; Quillon's papers have no business there"
 "var/audit" = "each site keeps and seals its own logbook"
 "keys and passwords" = "each site has its own, so one lost key opens one site"

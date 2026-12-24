@@ -39,3 +39,19 @@ def test_the_us_site_knows_where_it_stands():
     patch = next(one["patch"] for one in overlay["patches"] if one["target"].get("name") == "dataroom-blue")
     settings = yaml.safe_load(patch)["spec"]["template"]["spec"]["containers"][0]["env"]
     assert {"name": "LARKSPUR_HOME_REGION", "value": "us"} in settings
+
+
+def test_the_copy_gets_the_tables_on_the_list():
+    border = Path("infra/postgres/09-border.sql").read_text(encoding="utf-8")
+    publication = re.search(r"CREATE PUBLICATION us_copy FOR TABLE(.*?);", border, re.DOTALL)[1]
+    found = {name: only for name, only in re.findall(r"(finance\.\w+)(?: WHERE \((.*?)\))?", publication)}
+    assert found == {one["what"]: one.get("only", "") for one in LIST["crosses"] if one["how"] == "copy"}
+    grant = re.search(r"GRANT SELECT ON (.*?) TO us_replicator", border)[1]
+    assert set(grant.split(", ")) == set(found)  # it stands above the row rules, so this list is its only fence
+
+
+def test_the_tables_without_a_filter_belong_to_halvenwick():
+    rows = Path("infra/postgres/02-rows.sql").read_text(encoding="utf-8")
+    for table in ("batches", "deliveries"):
+        block = re.search(rf"INSERT INTO finance\.{table} .*?;", rows, re.DOTALL)[0]
+        assert "'halvenwick')" in block and "'quillon')" not in block, table

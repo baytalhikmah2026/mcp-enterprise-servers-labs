@@ -11,3 +11,4 @@ ANSWER_BYTES = Histogram(
 )
 POOL_IN_USE = Gauge("larkspur_pool_in_use", "Open lines that somebody is using right now", ["pool"])
 POOL_WAITING = Gauge("larkspur_pool_waiting", "Callers who wait for a free line", ["pool"])
+FROM_COPY = Counter("larkspur_answers_from_copy", "Answers that came from the copy, because the database was down")

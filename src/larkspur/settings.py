@@ -207,6 +207,9 @@ class Settings(BaseSettings):
     research_live: bool = False
     # Lab 91: the region where this server stands. Papers with a region in their label open only there
     home_region: str = "eu"
+    # Lab 92: the copy of the finance database in the US ("" = there is none), and the age at which it's no use any more
+    postgres_copy_url: str = ""
+    copy_oldest_minutes: float = 60
 
 
 if __name__ == "__main__":

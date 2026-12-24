@@ -32,6 +32,9 @@ volumes:
   # The finance database's files (Lab 31).
   c5-postgres-data:
     name: c5-postgres-data
+  # Its copy at the second site (Lab 92).
+  c5-postgres-us-data:
+    name: c5-postgres-us-data
   # The research library's vectors (Lab 34).
   c5-milvus-data:
     name: c5-milvus-data
@@ -274,7 +277,7 @@ services:
     image: postgres:19.0
     container_name: c5-postgres
     profiles: [data]
-    networks: [c5-edge, c5-internal]
+    networks: [c5-edge, c5-internal, c5-border]
     ports:
       - "127.0.0.1:5432:5432"
     environment:
@@ -287,6 +290,50 @@ services:
     healthcheck:
       test: [CMD, pg_isready, -h, localhost, -U, postgres, -d, larkspur]
       interval: 5s
+    restart: unless-stopped
+
+  # The copy in the US (profile "second"). Empty tables with the same rules; the rows come over the border.
+  postgres-us:
+    image: postgres:19.0
+    container_name: c5-postgres-us
+    profiles: [second]
+    networks: [c5-edge, c5-border]
+    ports:
+      - "127.0.0.1:5433:5432"
+    environment:
+      POSTGRES_DB: larkspur
+    env_file: ${HOME}/.config/larkspur/postgres-us.env # a password of its own
+    volumes:
+      - c5-postgres-us-data:/var/lib/postgresql
+      - ../postgres/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ../postgres/03-row-security.sql:/docker-entrypoint-initdb.d/03-row-security.sql:ro
+      - ../postgres/08-heartbeat.sql:/docker-entrypoint-initdb.d/08-heartbeat.sql:ro
+    mem_limit: 256m
+    healthcheck:
+      test: [CMD, pg_isready, -h, localhost, -U, postgres, -d, larkspur]
+      interval: 5s
+      start_period: 60s # the first time, it has to make itself a home
+    restart: unless-stopped
+
+  # The pulse of the database in the EU (profile "second"): one row, every ten seconds.
+  heartbeat:
+    image: postgres:19.0
+    container_name: c5-heartbeat
+    profiles: [second]
+    user: postgres
+    networks: [c5-internal]
+    environment:
+      PGHOST: postgres
+      PGUSER: pacemaker
+      PGDATABASE: larkspur
+      PGCONNECT_TIMEOUT: "5"
+    env_file: ${HOME}/.config/larkspur/pacemaker.env
+    entrypoint: [sh, -c]
+    command: ["while true; do psql -qc 'UPDATE finance.heartbeat SET beat = now()' || true; sleep 10; done"]
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    mem_limit: 64m
     restart: unless-stopped
 
   # The vault (profile "vault"). Dev mode: for learning only. It keeps everything in memory and forgets it when it stops.
@@ -542,13 +589,15 @@ services:
     container_name: c5-finance
     profiles: [lake]
     command: finance
+    networks: [c5-internal, c5-border] # the second one: to the copy, when our own database is down
     env_file: # this one also needs its way into the vault
       - ${HOME}/.config/larkspur/larkspur.env
       - path: ${HOME}/.config/larkspur/vault.env
         required: false
-    environment: &behind
+    environment:
       <<: *inside
       LARKSPUR_VALKEY_URL: "" # callers are counted once, at the front door
+      LARKSPUR_POSTGRES_COPY_URL: postgresql://postgres-us:5432/larkspur
     healthcheck:
       test: [CMD, python, -c, "import socket; socket.create_connection(('localhost', 8102), 2)"]
       interval: 5s
@@ -559,7 +608,9 @@ services:
     container_name: c5-ip-library
     profiles: [lake]
     command: ip-library
-    environment: *behind
+    environment: &behind
+      <<: *inside
+      LARKSPUR_VALKEY_URL: ""
     healthcheck:
       test: [CMD, python, -c, "import socket; socket.create_connection(('localhost', 8103), 2)"]
       interval: 5s
