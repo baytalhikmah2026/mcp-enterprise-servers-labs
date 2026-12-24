@@ -6,6 +6,8 @@ import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
+import anyio
+
 
 def percentile(values: list[float], percent: float) -> float:
     """The value that `percent` of all runs stayed at or below. It's always a real run, never something in between."""
@@ -26,6 +28,10 @@ class Times:
     def p95(self) -> float:
         return percentile(self.runs, 95)
 
+    @property
+    def p99(self) -> float:
+        return percentile(self.runs, 99)
+
 
 def measure(work: Callable[[], object], runs: int = 5, before: Callable[[], object] | None = None) -> Times:
     """Do the same work several times. What happens in `before` isn't timed."""
@@ -39,13 +45,14 @@ def measure(work: Callable[[], object], runs: int = 5, before: Callable[[], obje
     return Times(seconds)
 
 
-async def measure_async(work: Callable[[], Awaitable], runs: int = 5) -> Times:
-    """The same for work that waits, such as a question to a server. One after the other, never at the same time."""
+async def measure_async(work: Callable[[], Awaitable], runs: int = 5, pause: float = 0) -> Times:
+    """The same for work that waits, such as a question to a server. One after the other; the pause between them isn't timed."""
     seconds = []
     for _ in range(runs):
         started = time.perf_counter()
         await work()
         seconds.append(time.perf_counter() - started)
+        await anyio.sleep(pause)
     return Times(seconds)
 
 
