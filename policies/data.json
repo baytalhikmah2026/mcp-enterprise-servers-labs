@@ -49,7 +49,9 @@
     "person_vital_signs": "study team",
     "list_contracts": "everyone",
     "read_contract": "everyone",
-    "find_clause": "everyone"
+    "find_clause": "everyone",
+    "failed_logins": "everyone",
+    "search_logs": "everyone"
   },
   "touches": {
     "read_document": "dataroom://{document}",
@@ -62,7 +64,9 @@
     "study_overview": "fhir://studies/{study}",
     "study_vital_signs": "fhir://studies/{study}",
     "person_vital_signs": "fhir://people/{person}",
-    "read_contract": "s3://deal-files/{contract}"
+    "read_contract": "s3://deal-files/{contract}",
+    "failed_logins": "soc://{company}/{day}",
+    "search_logs": "soc://{company}/{day}"
   },
   "labels": {
     "dataroom://shared/": { "side": "shared", "sensitivity": "open" },
@@ -97,6 +101,8 @@
     "plant://": { "side": "halvenwick", "sensitivity": "internal" },
     "finance://schema/": { "side": "shared", "sensitivity": "open" },
     "market://": { "side": "shared", "sensitivity": "open" },
-    "fhir://": { "side": "quillon", "sensitivity": "personal", "region": "eu" }
+    "fhir://": { "side": "quillon", "sensitivity": "personal", "region": "eu" },
+    "soc://quillon/": { "side": "quillon", "sensitivity": "clean-team", "purposes": ["valuation", "antitrust-review"] },
+    "soc://halvenwick/": { "side": "halvenwick", "sensitivity": "clean-team", "purposes": ["valuation", "antitrust-review"] }
   }
 }

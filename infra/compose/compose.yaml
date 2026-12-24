@@ -37,6 +37,9 @@ volumes:
   # The supply chain, as a graph (Lab 36).
   c5-neo4j-data:
     name: c5-neo4j-data
+  # The security logs (Lab 84).
+  c5-loki-data:
+    name: c5-loki-data
   # The software chip's memory, with its key (Lab 72).
   c5-toolbox-state:
     name: c5-toolbox-state
@@ -436,6 +439,25 @@ services:
       interval: 10s
       timeout: 10s
       start_period: 240s
+    restart: unless-stopped
+
+  # The store for the security logs (profile "soc"). It believes whoever asks, so only our own computer may ask.
+  loki:
+    image: grafana/loki:3.7.11
+    container_name: c5-loki
+    profiles: [soc]
+    command: [-config.file=/etc/loki/loki.yaml]
+    networks: [c5-edge, c5-internal]
+    ports:
+      - "127.0.0.1:3100:3100"
+    volumes:
+      - ../loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - c5-loki-data:/loki
+    mem_limit: 512m
+    healthcheck: # there is no shell in this image, so Loki asks itself
+      test: [CMD, /usr/bin/loki, -health]
+      interval: 5s
+      start_period: 60s
     restart: unless-stopped
 
   # The message stream (profile "stream"). Its messages live as long as the container: we can always play them again.

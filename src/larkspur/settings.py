@@ -189,6 +189,8 @@ class Settings(BaseSettings):
     market_stale_minutes: float = 20
     # Lab 82: the hospital's server with the study data
     fhir_url: str = "http://localhost:8090/fhir"
+    # Lab 84: the store for the security logs
+    loki_url: str = "http://localhost:3100"
 
 
 if __name__ == "__main__":

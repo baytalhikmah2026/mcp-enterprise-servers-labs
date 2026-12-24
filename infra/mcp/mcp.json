@@ -114,6 +114,13 @@
       "protocolEra": "modern",
       "connectionTimeout": 60000
     },
+    "larkspur-soc-logs": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "larkspur-soc-logs"],
+      "protocolEra": "modern",
+      "connectionTimeout": 60000
+    },
     "larkspur-overview": {
       "type": "stdio",
       "command": "uv",
