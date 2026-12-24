@@ -333,6 +333,42 @@
       ]
     },
     {
+      "name": "inventory:read",
+      "description": "Look into the warehouse",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Look into the warehouse"
+      },
+      "protocolMappers": [
+        {
+          "name": "for localhost:8115",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "https://localhost:8115/mcp", "access.token.claim": "true" }
+        }
+      ]
+    },
+    {
+      "name": "inventory:write",
+      "description": "Reserve something in the warehouse",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Reserve something in the warehouse"
+      },
+      "protocolMappers": [
+        {
+          "name": "for localhost:8115",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "https://localhost:8115/mcp", "access.token.claim": "true" }
+        }
+      ]
+    },
+    {
       "name": "sealed-desk:read",
       "description": "Ask the sealed desk",
       "protocol": "openid-connect",
@@ -369,7 +405,8 @@
       "directAccessGrantsEnabled": false,
       "defaultClientScopes": ["basic"],
       "optionalClientScopes": ["dataroom:read", "dataroom:write", "intranet:read", "finance:read", "ip-library:read", "blobs:read", "plant-stream:read", "gateway:read",
-        "memory:read", "memory:write", "numbers-desk:read", "sealed-desk:read", "market-wire:read"]
+        "memory:read", "memory:write", "numbers-desk:read", "sealed-desk:read", "market-wire:read",
+        "inventory:read", "inventory:write"]
     },
     {
       "clientId": "larkspur-desk",
@@ -383,7 +420,8 @@
       "attributes": { "pkce.code.challenge.method": "S256" },
       "defaultClientScopes": ["basic"],
       "optionalClientScopes": ["dataroom:read", "dataroom:write", "finance:read", "ip-library:read", "blobs:read", "plant-stream:read", "gateway:read",
-        "memory:read", "memory:write", "numbers-desk:read", "sealed-desk:read", "market-wire:read"]
+        "memory:read", "memory:write", "numbers-desk:read", "sealed-desk:read", "market-wire:read",
+        "inventory:read", "inventory:write"]
     },
     {
       "clientId": "larkspur-dataroom",

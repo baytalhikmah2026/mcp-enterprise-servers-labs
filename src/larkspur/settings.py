@@ -191,6 +191,9 @@ class Settings(BaseSettings):
     fhir_url: str = "http://localhost:8090/fhir"
     # Lab 84: the store for the security logs
     loki_url: str = "http://localhost:3100"
+    # Lab 85: the inventory server's way into the vault (scripts/vault_setup.sh writes it)
+    inventory_role_id: str = ""
+    inventory_secret_id: SecretStr = SecretStr("")
 
 
 if __name__ == "__main__":

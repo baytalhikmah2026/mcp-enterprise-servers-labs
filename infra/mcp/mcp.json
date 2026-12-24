@@ -121,6 +121,18 @@
       "protocolEra": "modern",
       "connectionTimeout": 60000
     },
+    "larkspur-inventory": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "larkspur-inventory"],
+      "protocolEra": "modern",
+      "connectionTimeout": 60000
+    },
+    "larkspur-inventory-http": {
+      "type": "streamable-http",
+      "url": "https://localhost:8115/mcp",
+      "protocolEra": "modern"
+    },
     "larkspur-overview": {
       "type": "stdio",
       "command": "uv",

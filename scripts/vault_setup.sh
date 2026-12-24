@@ -14,13 +14,13 @@ SET client_min_messages = warning;
 DROP ROLE IF EXISTS finance_app;
 SELECT 'CREATE ROLE $admin LOGIN CREATEROLE' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '$admin') \gexec
 ALTER ROLE $admin PASSWORD '$password';
-GRANT finance_reader, finance_eraser, memory_writer TO $admin WITH ADMIN OPTION;
+GRANT finance_reader, finance_eraser, memory_writer, stock_keeper TO $admin WITH ADMIN OPTION;
 END
 
 # 2. The database engine: how to reach Postgres, and how a login is made and taken away.
 in_vault sh -c 'vault secrets list | grep -q ^database/ || vault secrets enable database'
 in_vault vault write database/config/larkspur \
-  plugin_name=postgresql-database-plugin allowed_roles=finance-reader,finance-eraser,memory-writer username=$admin password="$password" \
+  plugin_name=postgresql-database-plugin allowed_roles=finance-reader,finance-eraser,memory-writer,stock-keeper username=$admin password="$password" \
   connection_url='postgresql://{{username}}:{{password}}@postgres:5432/larkspur?sslmode=disable' \
   password_authentication=scram-sha-256
 in_vault vault write -force database/rotate-root/larkspur # from now on, only the vault knows that password
@@ -31,6 +31,9 @@ in_vault vault write database/roles/finance-eraser db_name=larkspur default_ttl=
   revocation_statements="$(<infra/vault/revocation.sql)"
 in_vault vault write database/roles/memory-writer db_name=larkspur default_ttl=15m max_ttl=1h \
   creation_statements="$(sed s/finance_reader/memory_writer/ infra/vault/creation.sql)" \
+  revocation_statements="$(<infra/vault/revocation.sql)"
+in_vault vault write database/roles/stock-keeper db_name=larkspur default_ttl=15m max_ttl=1h \
+  creation_statements="$(sed s/finance_reader/stock_keeper/ infra/vault/creation.sql)" \
   revocation_statements="$(<infra/vault/revocation.sql)"
 if [ -n "${IN_VAULT:-}" ]; then exit; fi # in the cluster, nobody needs the rest: pods show a pass instead
 
@@ -60,5 +63,14 @@ in_vault vault write auth/approle/role/memory-server token_policies=memory-serve
 {
   echo "LARKSPUR_MEMORY_ROLE_ID=$(in_vault vault read -field=role_id auth/approle/role/memory-server/role-id)"
   echo "LARKSPUR_MEMORY_SECRET_ID=$(in_vault vault write -force -field=secret_id auth/approle/role/memory-server/secret-id)"
+} >>~/.config/larkspur/vault.env
+
+# 6. The inventory server's way in. It fetches logins for the warehouse, and none for anything else.
+in_vault vault policy write inventory-server - <infra/vault/inventory-server.hcl
+in_vault vault write auth/approle/role/inventory-server token_policies=inventory-server \
+  token_ttl=20m token_max_ttl=1h secret_id_ttl=24h
+{
+  echo "LARKSPUR_INVENTORY_ROLE_ID=$(in_vault vault read -field=role_id auth/approle/role/inventory-server/role-id)"
+  echo "LARKSPUR_INVENTORY_SECRET_ID=$(in_vault vault write -force -field=secret_id auth/approle/role/inventory-server/secret-id)"
 } >>~/.config/larkspur/vault.env
 echo "The vault is ready."
