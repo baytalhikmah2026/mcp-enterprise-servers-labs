@@ -419,6 +419,25 @@ services:
       start_period: 120s
     restart: unless-stopped
 
+  # The hospital's server (profile "health"): a real FHIR server with an invented study. It forgets everything when it stops.
+  fhir:
+    image: hapiproject/hapi:v9.0.0-1
+    container_name: c5-fhir
+    profiles: [health]
+    networks: [c5-edge, c5-internal]
+    ports:
+      - "127.0.0.1:8090:8080"
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx1g
+      spring.ai.mcp.server.enabled: ${FHIR_MCP:-false} # its own MCP server knows neither our judge nor our logbook
+    mem_limit: 1536m
+    healthcheck: # there is no shell in this image, so Java asks
+      test: [CMD, java, -cp, /app, HealthCheck]
+      interval: 10s
+      timeout: 10s
+      start_period: 240s
+    restart: unless-stopped
+
   # The message stream (profile "stream"). Its messages live as long as the container: we can always play them again.
   kafka:
     image: apache/kafka:4.4.0

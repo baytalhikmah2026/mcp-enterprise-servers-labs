@@ -9,6 +9,7 @@ dependencies = [
     "boto3==1.45.5",
     "cryptography==50.0.2",
     "en-core-web-sm",
+    "fhir.resources==8.4.0",
     "httpx2==2.18.1",
     "hvac==2.4.0",
     "jinja2==3.1.6",
@@ -46,6 +47,7 @@ larkspur-ip-library = "larkspur.servers.ip_library:main"
 larkspur-analyst = "larkspur.client.analyst:main"
 larkspur-plan = "larkspur.client.planner:main"
 larkspur-numbers-desk = "larkspur.servers.numbers_desk:main"
+larkspur-fhir-trials = "larkspur.servers.fhir_trials:main"
 larkspur-market-wire = "larkspur.servers.market_wire:main"
 larkspur-market-feed = "larkspur.mock.market_feed:main"
 larkspur-memory = "larkspur.servers.memory:main"

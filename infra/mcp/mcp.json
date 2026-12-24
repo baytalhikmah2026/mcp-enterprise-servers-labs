@@ -100,6 +100,13 @@
       "url": "https://localhost:8113/mcp",
       "protocolEra": "modern"
     },
+    "larkspur-fhir-trials": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "larkspur-fhir-trials"],
+      "protocolEra": "modern",
+      "connectionTimeout": 60000
+    },
     "larkspur-overview": {
       "type": "stdio",
       "command": "uv",

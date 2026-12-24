@@ -3,7 +3,8 @@
     "everyone": ["advisor-lead", "clean-team", "quillon-staff", "halvenwick-staff"],
     "leads": ["advisor-lead"],
     "advisors": ["advisor-lead", "clean-team"],
-    "plant people": ["advisor-lead", "clean-team", "halvenwick-staff"]
+    "plant people": ["advisor-lead", "clean-team", "halvenwick-staff"],
+    "study team": ["quillon-staff"]
   },
   "tools": {
     "who_am_i": "everyone",
@@ -42,7 +43,10 @@
     "start_report": "advisors",
     "shared_customers": "advisors",
     "peer_prices": "everyone",
-    "peer_multiples": "everyone"
+    "peer_multiples": "everyone",
+    "study_overview": "everyone",
+    "study_vital_signs": "everyone",
+    "person_vital_signs": "study team"
   },
   "touches": {
     "read_document": "dataroom://{document}",
@@ -51,7 +55,10 @@
     "compliance_review": "dataroom://{document}",
     "share_document": "dataroom://{document}",
     "key_figures": "dataroom://{company}/finance/q3-summary",
-    "fetch_file": "s3://deal-files/{key}"
+    "fetch_file": "s3://deal-files/{key}",
+    "study_overview": "fhir://studies/{study}",
+    "study_vital_signs": "fhir://studies/{study}",
+    "person_vital_signs": "fhir://people/{person}"
   },
   "labels": {
     "dataroom://shared/": { "side": "shared", "sensitivity": "open" },
@@ -85,6 +92,7 @@
     "compliance://": { "side": "advisor", "sensitivity": "internal" },
     "plant://": { "side": "halvenwick", "sensitivity": "internal" },
     "finance://schema/": { "side": "shared", "sensitivity": "open" },
-    "market://": { "side": "shared", "sensitivity": "open" }
+    "market://": { "side": "shared", "sensitivity": "open" },
+    "fhir://": { "side": "quillon", "sensitivity": "personal", "region": "eu" }
   }
 }

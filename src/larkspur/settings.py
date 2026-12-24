@@ -187,6 +187,8 @@ class Settings(BaseSettings):
     market_peers: str = "OSTM,KSTH,BRML,VNTO"
     market_seconds: float = 30
     market_stale_minutes: float = 20
+    # Lab 82: the hospital's server with the study data
+    fhir_url: str = "http://localhost:8090/fhir"
 
 
 if __name__ == "__main__":
