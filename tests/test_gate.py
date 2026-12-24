@@ -69,6 +69,15 @@ def test_the_pace_forgets_after_a_minute(monkeypatch):
     assert pace.count("ada", new=False) == 0
 
 
+def test_the_pace_forgets_people_who_never_come_back(monkeypatch):
+    pace, now = Pace(), [0.0]
+    monkeypatch.setattr("larkspur.security.context.time.monotonic", lambda: now[0])
+    for person in range(Pace.ENOUGH):
+        pace.count(f"visitor {person}", new=True)
+    now[0] = 61
+    assert pace.count("ada", new=True) == 1 and list(pace.calls) == ["ada"]
+
+
 def test_without_valkey_each_copy_counts_for_itself(settings):
     pace = SharedPace(settings.model_copy(update={"valkey_url": "redis://localhost:1"}), "dataroom")
 

@@ -50,6 +50,8 @@ CURRENT: ContextVar[CallerContext | None] = ContextVar("caller_context", default
 class Pace:
     """Counts each caller's calls in the last 60 seconds."""
 
+    ENOUGH = 1000  # callers; with more than that, we tidy up
+
     def __init__(self) -> None:
         self.calls: dict[str, deque[float]] = {}
 
@@ -60,6 +62,8 @@ class Pace:
             calls.popleft()
         if new:
             calls.append(now)
+        if len(self.calls) > self.ENOUGH:  # whoever hasn't called for a minute doesn't need a list any more
+            self.calls = {one: times for one, times in self.calls.items() if times and now - times[-1] <= 60}
         return len(calls)
 
 
