@@ -46,7 +46,10 @@
     "peer_multiples": "everyone",
     "study_overview": "everyone",
     "study_vital_signs": "everyone",
-    "person_vital_signs": "study team"
+    "person_vital_signs": "study team",
+    "list_contracts": "everyone",
+    "read_contract": "everyone",
+    "find_clause": "everyone"
   },
   "touches": {
     "read_document": "dataroom://{document}",
@@ -58,7 +61,8 @@
     "fetch_file": "s3://deal-files/{key}",
     "study_overview": "fhir://studies/{study}",
     "study_vital_signs": "fhir://studies/{study}",
-    "person_vital_signs": "fhir://people/{person}"
+    "person_vital_signs": "fhir://people/{person}",
+    "read_contract": "s3://deal-files/{contract}"
   },
   "labels": {
     "dataroom://shared/": { "side": "shared", "sensitivity": "open" },

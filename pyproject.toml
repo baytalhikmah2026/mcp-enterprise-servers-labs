@@ -27,6 +27,7 @@ dependencies = [
     "pydantic-settings==2.16.4",
     "pyjwt[crypto]==2.15.1",
     "pymilvus==3.0.5",
+    "pypdf==7.4.2",
     "redis==8.2.1",
     "spacy==3.8.21",
     "starlette==1.11.2",
@@ -48,6 +49,7 @@ larkspur-analyst = "larkspur.client.analyst:main"
 larkspur-plan = "larkspur.client.planner:main"
 larkspur-numbers-desk = "larkspur.servers.numbers_desk:main"
 larkspur-fhir-trials = "larkspur.servers.fhir_trials:main"
+larkspur-contracts = "larkspur.servers.contracts:main"
 larkspur-market-wire = "larkspur.servers.market_wire:main"
 larkspur-market-feed = "larkspur.mock.market_feed:main"
 larkspur-memory = "larkspur.servers.memory:main"
@@ -76,6 +78,7 @@ en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/dow
 
 [dependency-groups]
 dev = [
+    "fpdf2==2.9.0",
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "pyyaml==6.0.5",

@@ -107,6 +107,13 @@
       "protocolEra": "modern",
       "connectionTimeout": 60000
     },
+    "larkspur-contracts": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "larkspur-contracts"],
+      "protocolEra": "modern",
+      "connectionTimeout": 60000
+    },
     "larkspur-overview": {
       "type": "stdio",
       "command": "uv",
