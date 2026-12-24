@@ -63,3 +63,8 @@ def test_the_agent_checks_the_data_room_too(address, settings, certificates):
     settings.certs_dir = certificates / "rival"  # an agent that trusts another CA
     with pytest.raises(httpx2.ConnectError, match="certificate verify failed"):
         httpx2.get(address, verify=client_context(settings))
+
+
+def test_the_health_page_says_two_letters_and_nothing_else(address, settings):
+    answer = httpx2.get(address.replace("/mcp", "/health"), verify=client_context(settings))
+    assert (answer.status_code, answer.text) == (200, "ok")

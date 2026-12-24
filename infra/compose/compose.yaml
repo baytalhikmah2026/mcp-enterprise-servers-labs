@@ -159,7 +159,7 @@ services:
   # Runs before the services below, and stops again: certificates that only the WAF's user (101) may read.
   prepare:
     image: owasp/modsecurity-crs:4.31.0-nginx-202612200312
-    profiles: [waf, lake]
+    profiles: [waf, lake, copies]
     network_mode: none
     user: root
     volumes:
@@ -177,9 +177,47 @@ services:
     environment: &front # only the WAF can reach it, so it may believe what the WAF says about the caller
       <<: *inside
       LARKSPUR_BEHIND_WAF: "true"
-    healthcheck:
+    healthcheck: &awake
       test: [CMD, python, -c, "import socket; socket.create_connection(('localhost', 8101), 2)"]
       interval: 5s
+      start_period: 60s # three programs that start together need a little patience
+
+  # Two more of the same (profile "copies"), and the traffic warden in front of all three. scripts/copies.sh starts them.
+  dataroom-2:
+    <<: *larkspur
+    container_name: c5-dataroom-2
+    profiles: [copies]
+    command: dataroom
+    environment: *front
+    healthcheck: *awake
+
+  dataroom-3:
+    <<: *larkspur
+    container_name: c5-dataroom-3
+    profiles: [copies]
+    command: dataroom
+    environment: *front
+    healthcheck: *awake
+
+  balancer:
+    image: haproxy:3.4.10-alpine@sha256:eb760ad68bff4bef110822057c299adf13919dcf21bcd4883e16516e8c7f9388
+    container_name: c5-haproxy
+    profiles: [copies]
+    user: "1000:1000" # you: the certificates belong to you
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [c5-edge, c5-internal]
+    ports:
+      - "127.0.0.1:8404:8404" # the office only; port 8101 stays inside
+    volumes:
+      - ../haproxy:/usr/local/etc/haproxy:ro
+      - ../certs/out:/certs:ro
+    healthcheck: # the office answers as soon as the warden is on duty
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8404/metrics"]
+      interval: 5s
+    mem_limit: 128m
+    restart: unless-stopped
 
   # RegisterLink, the partner's stand-in from Lab 25 (profile "waf").
   partner-api:
@@ -207,7 +245,7 @@ services:
       SSL_CLIENT_CA_REVOCATION_FILE: /etc/larkspur/chain.crl
       SSL_OCSP_STAPLING: "off"
       # Towards the data room: mutual TLS once more
-      BACKEND: https://dataroom:8101
+      BACKEND: ${DATAROOM_BACKEND:-https://dataroom:8101} # with three copies: the balancer (Lab 77)
       PROXY_HOST_HEADER: $$http_host
       PROXY_SSL: "on"
       PROXY_SSL_VERIFY: "on"

@@ -46,6 +46,11 @@ def create_app(
         """The counters from Lab 19, in the format Prometheus collects."""
         return Response(generate_latest(), headers={"Content-Type": CONTENT_TYPE_LATEST})
 
+    @mcp.custom_route("/health", methods=["GET"])
+    async def health(request: Request) -> Response:
+        """For the load balancer: we're awake. Which systems stand behind us is nobody's business."""
+        return Response("ok")
+
     origins = comma_list(settings.allowed_origins)
     app = mcp.streamable_http_app(
         host=settings.http_host,
